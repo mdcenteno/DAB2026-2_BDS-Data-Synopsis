@@ -4,14 +4,13 @@
     {
         static void Main(string[] args)
         {
-            int flowSize = 500000;
-            int maxValue = 50;
+            int flowSize = 1000000;
+            int maxValue = 200;
 
             FlowGenerator flowGenerator = new FlowGenerator(maxValue);
             ReservoirSampling reservoirSampling = new ReservoirSampling(100);
             CountMinSketch countMinSketch = new CountMinSketch(depth: 5, width: 64);
-            const int snapshotCount = 1;
-            int nextSnapshot = 1;
+            Inspector inspector = new Inspector(flowSize, flowGenerator);
 
             for (int i = 0; i < flowSize; i++)
             {
@@ -24,15 +23,7 @@
                 reservoirSampling.Receive(item);
                 countMinSketch.Receive(item);
 
-                int processedItems = i + 1;
-                int snapshotIteration = (flowSize * nextSnapshot + snapshotCount - 1) / snapshotCount;
-                if (processedItems >= snapshotIteration)
-                {
-                    Console.WriteLine($"Processed Items: {processedItems}");
-                    Console.WriteLine($"Flow Generator Snapshot {nextSnapshot}/{snapshotCount} ({processedItems * 100 / flowSize}%):");
-                    Printer.PrintHistogramBar(flowGenerator.FlowResultHistogram);
-                    nextSnapshot++;
-                }
+                inspector.Snapshot(i);
             }
 
             Console.WriteLine("Final results:");
@@ -48,6 +39,21 @@
 
             //Console.WriteLine("Flow Generator Result:");
             //Printer.PrintList(flowGenerator.FlowResult);
+        }
+
+        private static int SnapShop(int flowSize, FlowGenerator flowGenerator, int snapshotCount, int nextSnapshot, int i)
+        {
+            int processedItems = i + 1;
+            int snapshotIteration = (flowSize * nextSnapshot + snapshotCount - 1) / snapshotCount;
+            if (processedItems >= snapshotIteration)
+            {
+                Console.WriteLine($"Processed Items: {processedItems}");
+                Console.WriteLine($"Flow Generator Snapshot {nextSnapshot}/{snapshotCount} ({processedItems * 100 / flowSize}%):");
+                Printer.PrintHistogramBar(flowGenerator.FlowResultHistogram);
+                nextSnapshot++;
+            }
+
+            return nextSnapshot;
         }
     }
 }
