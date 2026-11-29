@@ -17,15 +17,17 @@ namespace DAB2026_2_BDS_Data_Synopsis
             this.flowSize = flowSize;
             this.flowGenerator = flowGenerator;
         }
-        public int Snapshot(int i)
+        public int Snapshot(int i, TextFileOutput output)
         {
+            ArgumentNullException.ThrowIfNull(output);
+
             int processedItems = i + 1;
             int snapshotIteration = (flowSize * nextSnapshot + snapshotCount - 1) / snapshotCount;
             if (processedItems >= snapshotIteration)
             {
-                Console.WriteLine($"Processed Items: {processedItems}");
-                Console.WriteLine($"Flow Generator Snapshot {nextSnapshot}/{snapshotCount} ({processedItems * 100 / flowSize}%):");
-                Printer.PrintHistogramBar(flowGenerator.FlowResultHistogram);
+                output.WriteLine($"Processed Items: {processedItems}");
+                output.WriteLine($"Flow Generator Snapshot {nextSnapshot}/{snapshotCount} ({processedItems * 100 / flowSize}%):");
+                output.PrintHistogramBar(flowGenerator.FlowResultHistogram);
                 nextSnapshot++;
             }
 

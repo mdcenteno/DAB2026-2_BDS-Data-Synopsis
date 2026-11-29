@@ -7,47 +7,51 @@
             int flowSize = 10000000;
             int maxValue = 100000;
             double standardDeviation = 12.0;
-            int cmsDepth = 8;
-            int cmsWidth = 64;
-            int candidateCapacity = 64;
+            int cmsDepth = 4;
+            int cmsWidth = 16;
+            int candidateCapacity = 32;
 
             FlowGenerator flowGenerator = new FlowGenerator(maxValue);
             ReservoirSampling reservoirSampling = new ReservoirSampling(100);
             CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
             LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
             Inspector inspector = new Inspector(flowSize, flowGenerator);
+            string outputFilePath = Path.Combine("output", "results.txt");
 
-            for (int i = 0; i < flowSize; i++)
+            using (TextFileOutput output = new TextFileOutput(outputFilePath))
             {
-                int item;
-                //item = flowGenerator.spitOutRandom();
-                //item = flowGenerator.spitOutBellCurve(3.0);
-                //item = flowGenerator.spitOutBellCurveWithMovingPeak(1.0, flowSize);
-                item = flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize);
-                //item = flowGenerator.spitOutBellCurveWithRandomPeaks(1.0, flowSize, 3);
-                reservoirSampling.Receive(item);
-                countMinSketch.Receive(item);
-                learnedCountMinSketch.Receive(item);
+                for (int i = 0; i < flowSize; i++)
+                {
+                    int item;
+                    //item = flowGenerator.spitOutRandom();
+                    //item = flowGenerator.spitOutBellCurve(3.0);
+                    //item = flowGenerator.spitOutBellCurveWithMovingPeak(1.0, flowSize);
+                    item = flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize);
+                    //item = flowGenerator.spitOutBellCurveWithRandomPeaks(1.0, flowSize, 3);
+                    //item = flowGenerator.spitOutZipf(1.0);
+                    reservoirSampling.Receive(item);
+                    countMinSketch.Receive(item);
+                    learnedCountMinSketch.Receive(item);
 
-                //inspector.Snapshot(i);
+                    inspector.Snapshot(i, output);
+                }
+
+                output.WriteLine("Final results:");
+
+                output.WriteLine("Reservoir Sampling Results:");
+                output.PrintHistogramBar(reservoirSampling.PublishResults());
+
+                output.WriteLine("Count Min Sketch Results:");
+                output.PrintHistogramBar(countMinSketch.PublishResults());
+
+                output.WriteLine("Learned Count Min Sketch Results:");
+                output.PrintHistogramBar(learnedCountMinSketch.PublishResults());
+
+                output.WriteLine("Flow Generator Histogram:");
+                output.PrintHistogramBar(flowGenerator.FlowResultHistogram);
             }
 
-            Console.WriteLine("Final results:");
-
-            Console.WriteLine("Reservoir Sampling Results:");
-            Printer.PrintHistogramBar(reservoirSampling.PublishResults());
-
-            Console.WriteLine("Count Min Sketch Results:");
-            Printer.PrintHistogramBar(countMinSketch.PublishResults());
-
-            Console.WriteLine("Learned Count Min Sketch Results:");
-            Printer.PrintHistogramBar(learnedCountMinSketch.PublishResults());
-
-            Console.WriteLine("Flow Generator Histogram:");
-            Printer.PrintHistogramBar(flowGenerator.FlowResultHistogram);
-
-            //Console.WriteLine("Flow Generator Result:");
-            //Printer.PrintList(flowGenerator.FlowResult);
+            Console.WriteLine($"Results written to: {Path.GetFullPath(outputFilePath)}");
         }
     }
 }

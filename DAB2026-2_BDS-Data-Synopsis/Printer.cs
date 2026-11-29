@@ -17,7 +17,13 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
         public static void PrintHistogramBar(SortedDictionary<int, int> histogram, int maxBarWidth = 50)
         {
+            PrintHistogramBar(histogram, Console.Out, maxBarWidth);
+        }
+
+        public static void PrintHistogramBar(SortedDictionary<int, int> histogram, TextWriter output, int maxBarWidth = 50)
+        {
             ArgumentNullException.ThrowIfNull(histogram);
+            ArgumentNullException.ThrowIfNull(output);
 
             if (maxBarWidth <= 0)
             {
@@ -26,8 +32,8 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
             if (histogram.Count == 0)
             {
-                Console.WriteLine("Nenhum dado para exibir.");
-                Console.WriteLine();
+                output.WriteLine("Nenhum dado para exibir.");
+                output.WriteLine();
                 return;
             }
 
@@ -52,13 +58,13 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     ? 0
                     : Math.Max(1, (int)Math.Round(entry.Value * (double)maxBarWidth / maxCount));
 
-                Console.Write(entry.Key.ToString().PadLeft(valueWidth));
-                Console.Write(" | ");
-                Console.Write(new string('#', barWidth));
-                Console.WriteLine($" {entry.Value}");
+                output.Write(entry.Key.ToString().PadLeft(valueWidth));
+                output.Write(" | ");
+                output.Write(new string('#', barWidth));
+                output.WriteLine($" {entry.Value}");
             }
 
-            Console.WriteLine();
+            output.WriteLine();
         }
 
         public static void PrintList(List<int> flowResult)
