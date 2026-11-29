@@ -19,7 +19,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 Directory.CreateDirectory(directory);
             }
 
-            writer = new StreamWriter(FilePath, append: false);
+            writer = new StreamWriter($"{FilePath}_{DateTime.Now:yyyyMMdd_HHmmss}.txt", append: false);
         }
 
         public void WriteLine(string value)
