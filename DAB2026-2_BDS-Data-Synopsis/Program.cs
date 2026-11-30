@@ -5,12 +5,13 @@
         static void Main(string[] args)
         {
             int flowSize = 10000000;
-            int maxValue = 100000;
-            double standardDeviation = 12.0;
+            int maxValue = 400000;
+            double standardDeviation = 24.0;
             int reservoirSampleSize = 100;
-            int cmsDepth = 8;
-            int cmsWidth = 32;
-            int candidateCapacity = 64;
+            int cmsDepth = 32;
+            int cmsWidth = 128;
+            int candidateCapacity = 256;
+            FlowDistribution distribution = FlowDistribution.BellCurveWithRandomPeaks;
 
             FlowGenerator flowGenerator = new FlowGenerator(maxValue);
             ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
@@ -25,7 +26,7 @@
                 output.WriteLine("Parâmetros da execução:");
                 output.WriteLine($"Tamanho do fluxo: {flowSize} itens");
                 output.WriteLine($"Domínio dos valores: 0 a {maxValue - 1} (maxValue = {maxValue})");
-                output.WriteLine("Distribuição: curva de sino com dois picos");
+                output.WriteLine($"Distribuição: {GetDistributionName(distribution)}");
                 output.WriteLine($"Desvio padrão: {standardDeviation}");
                 output.WriteLine($"Tamanho da amostra Reservoir Sampling: {reservoirSampleSize}");
                 output.WriteLine($"Count-Min Sketch: profundidade = {cmsDepth}, largura = {cmsWidth}");
@@ -34,13 +35,16 @@
 
                 for (int i = 0; i < flowSize; i++)
                 {
-                    int item;
-                    //item = flowGenerator.spitOutRandom();
-                    //item = flowGenerator.spitOutBellCurve(standardDeviation);
-                    //item = flowGenerator.spitOutBellCurveWithMovingPeak(standardDeviation, flowSize);
-                    item = flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize);
-                    //item = flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, 3);
-                    //item = flowGenerator.spitOutZipf(1.0);
+                    int item = distribution switch
+                    {
+                        FlowDistribution.Random => flowGenerator.spitOutRandom(),
+                        FlowDistribution.Zipf => flowGenerator.spitOutZipf(1.0),
+                        FlowDistribution.BellCurve => flowGenerator.spitOutBellCurve(standardDeviation),
+                        FlowDistribution.BellCurveWithMovingPeak => flowGenerator.spitOutBellCurveWithMovingPeak(standardDeviation, flowSize),
+                        FlowDistribution.BellCurveWithTwoPeaks => flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize),
+                        FlowDistribution.BellCurveWithRandomPeaks => flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, 5),
+                        _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
+                    };
 
                     //inspector.Snapshot(i, output);
                 }
@@ -92,6 +96,20 @@
             }
 
             Console.WriteLine($"Results written to: {Path.GetFullPath(outputFilePath)}");
+        }
+
+        private static string GetDistributionName(FlowDistribution distribution)
+        {
+            return distribution switch
+            {
+                FlowDistribution.Random => "Aleatória uniforme",
+                FlowDistribution.Zipf => "Zipf",
+                FlowDistribution.BellCurve => "Curva de sino",
+                FlowDistribution.BellCurveWithMovingPeak => "Curva de sino com pico móvel",
+                FlowDistribution.BellCurveWithTwoPeaks => "Curva de sino com dois picos",
+                FlowDistribution.BellCurveWithRandomPeaks => "Curva de sino com picos aleatórios",
+                _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
+            };
         }
 
         private static void WriteEvaluation(TextFileOutput output, PerformanceEvaluationResult result)
