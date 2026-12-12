@@ -1,30 +1,108 @@
+using System.Net.NetworkInformation;
+
 namespace DAB2026_2_BDS_Data_Synopsis
 {
     internal class FlowSynopsisRunner
     {
         public void Run()
         {
-            int flowSize = 10000000;
+            int flowSize = 1000000;
             int maxValue = 400000;
-            double standardDeviation = 24.0;
-            int reservoirSampleSize = 100;
-            int cmsDepth = 32;
-            int cmsWidth = 128;
-            int candidateCapacity = 256;
-            FlowDistribution distribution = FlowDistribution.BellCurveWithRandomPeaks;
+            //Inspector inspector = new Inspector(flowSize, flowGenerator);
 
             FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+            PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+            FlowDistribution distribution = FlowDistribution.BellCurveWithTwoPeaks;
+            double standardDeviation = 96.0;
+            int cmsDepth = 8;
+            int cmsWidth = 1024;
+            int reservoirSampleSize = cmsWidth * cmsDepth;
+            int candidateCapacity = 1024;
+
             ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
             CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
             LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-            Inspector inspector = new Inspector(flowSize, flowGenerator);
-            PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
-            string outputFilePath = Path.Combine("output", "results");
+
+            TestaFluxo(1, flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 4, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+
+
+            //int picos = 4;
+            //double startStandardDeviation = 48.0;
+            //int startCmsDepth = 8;
+            //int startCmsWidth = 64;
+            //int startCandidateCapacity = 256;
+
+            //double standardDeviation;
+            //int cmsDepth;
+            //int cmsWidth;
+            //int reservoirSampleSize;
+            //int candidateCapacity;
+
+            //foreach (var distribution in Enum.GetValues<FlowDistribution>())
+            //{
+            //    for (int i = 1; i <= 2; i++)
+            //    {
+            //        standardDeviation = startStandardDeviation * i;
+            //        for (int j = 1; j <= 4; j = j * 4)
+            //        {
+            //            cmsDepth = startCmsDepth;
+            //            cmsWidth = startCmsWidth * j * 2;
+            //            reservoirSampleSize = cmsWidth * cmsDepth;
+
+            //            ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+            //            CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+
+            //            int k = 1;
+            //            candidateCapacity = startCandidateCapacity;// * 4;
+            //            Console.WriteLine("candidateCapacity: " + candidateCapacity);
+            //            LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+            //            //for (int k = 1; k <= 4; k = k * 2)
+            //            //{
+            //            //    candidateCapacity = startCandidateCapacity * k;
+            //            //    Console.WriteLine("candidateCapacity: " + candidateCapacity);
+            //            //    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+            //            //    TestaFluxo(k, flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+            //            //}
+
+            //            FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+            //            PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+
+            //            TestaFluxo(k, flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, picos, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+            //        }
+            //    }
+            //}
+        }
+
+        private static void TestaFluxo(
+            int k, 
+            int flowSize, 
+            int maxValue, 
+            FlowGenerator flowGenerator, PerformanceEvaluator performanceEvaluator, 
+            double standardDeviation, 
+            int cmsDepth, 
+            int cmsWidth, 
+            int reservoirSampleSize, 
+            int candidateCapacity,
+            int picos,
+            FlowDistribution distribution, 
+            ReservoirSampling reservoirSampling, CountMinSketch countMinSketch, LearnedCountMinSketch learnedCountMinSketch)
+        {
+            Console.WriteLine($"Flow Distribution: {distribution}");
+            Console.WriteLine("Standard Deviation: " + standardDeviation);
+            Console.WriteLine("CMS Depth: " + cmsDepth);
+            Console.WriteLine("CMS Width: " + cmsWidth);
+            Console.WriteLine("Reservoir Sample Size: " + reservoirSampleSize);
+
+            string outputFilePath = Path.Combine("output", $"results_{GetDistributionName(distribution)}_D_{cmsDepth}_W_{cmsWidth}_C_{candidateCapacity}_SD_{(int)standardDeviation}_{DateTime.Now:yyyyMMdd_HHmmss}");
 
             using (TextFileOutput output = new TextFileOutput(outputFilePath))
             {
                 output.WriteLine("Parâmetros da execução:");
                 output.WriteLine($"Tamanho do fluxo: {flowSize} itens");
+                if (distribution == FlowDistribution.BellCurveWithRandomPeaks)
+                {
+                    output.WriteLine($"Picos aleatórios no fluxo: {picos}");
+                }                
                 output.WriteLine($"Domínio dos valores: 0 a {maxValue - 1} (maxValue = {maxValue})");
                 output.WriteLine($"Distribuição: {GetDistributionName(distribution)}");
                 output.WriteLine($"Desvio padrão: {standardDeviation}");
@@ -33,16 +111,16 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 output.WriteLine($"Capacidade de candidatos do Learned Count-Min Sketch: {candidateCapacity}");
                 output.WriteLine("");
 
-                for (int i = 0; i < flowSize; i++)
+                for (int l = 0; l < flowSize; l++)
                 {
                     int item = distribution switch
                     {
-                        FlowDistribution.Random => flowGenerator.spitOutRandom(),
-                        FlowDistribution.Zipf => flowGenerator.spitOutZipf(1.0),
+                        //FlowDistribution.Random => flowGenerator.spitOutRandom(),
+                        //FlowDistribution.Zipf => flowGenerator.spitOutZipf(1.0),
                         FlowDistribution.BellCurve => flowGenerator.spitOutBellCurve(standardDeviation),
-                        FlowDistribution.BellCurveWithMovingPeak => flowGenerator.spitOutBellCurveWithMovingPeak(standardDeviation, flowSize),
+                        //FlowDistribution.BellCurveWithMovingPeak => flowGenerator.spitOutBellCurveWithMovingPeak(standardDeviation, flowSize),
                         FlowDistribution.BellCurveWithTwoPeaks => flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize),
-                        FlowDistribution.BellCurveWithRandomPeaks => flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, 5),
+                        FlowDistribution.BellCurveWithRandomPeaks => flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
                         _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
                     };
 
@@ -51,19 +129,31 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
                 double reservoirScale = flowGenerator.FlowResult.Count
                     / (double)Math.Min(reservoirSampleSize, flowGenerator.FlowResult.Count);
-                PerformanceEvaluationResult reservoirEvaluation = performanceEvaluator.Evaluate(
-                    "Reservoir Sampling",
-                    flowGenerator.FlowResult,
-                    flowGenerator.FlowResultHistogram,
-                    item => reservoirSampling.Receive(item),
-                    reservoirSampling.PublishResults,
-                    reservoirScale);
-                PerformanceEvaluationResult countMinEvaluation = performanceEvaluator.Evaluate(
-                    "Count-Min Sketch",
-                    flowGenerator.FlowResult,
-                    flowGenerator.FlowResultHistogram,
-                    item => countMinSketch.Receive(item),
-                    countMinSketch.PublishResults);
+
+                output.WriteLine("Avaliação de desempenho:");
+                output.WriteLine("Erro percentual agregado = soma dos erros absolutos / total de itens reais.");
+                output.WriteLine("Tempo e vazão medem somente o processamento dos itens; geração e publicação estão fora da medição.");
+                output.WriteLine("Erro do Reservoir Sampling calculado após escalar a amostra para o tamanho total do fluxo.");
+
+                if (k == 1)
+                {
+                    PerformanceEvaluationResult reservoirEvaluation = performanceEvaluator.Evaluate(
+                        "Reservoir Sampling",
+                        flowGenerator.FlowResult,
+                        flowGenerator.FlowResultHistogram,
+                        item => reservoirSampling.Receive(item),
+                        reservoirSampling.PublishResults,
+                        reservoirScale);
+                    PerformanceEvaluationResult countMinEvaluation = performanceEvaluator.Evaluate(
+                        "Count-Min Sketch",
+                        flowGenerator.FlowResult,
+                        flowGenerator.FlowResultHistogram,
+                        item => countMinSketch.Receive(item),
+                        countMinSketch.PublishResults);
+
+                    WriteEvaluation(output, reservoirEvaluation);
+                    WriteEvaluation(output, countMinEvaluation);
+                }
                 PerformanceEvaluationResult learnedCountMinEvaluation = performanceEvaluator.Evaluate(
                     "Learned Count-Min Sketch",
                     flowGenerator.FlowResult,
@@ -71,12 +161,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     item => learnedCountMinSketch.Receive(item),
                     learnedCountMinSketch.PublishResults);
 
-                output.WriteLine("Avaliação de desempenho:");
-                output.WriteLine("Erro percentual agregado = soma dos erros absolutos / total de itens reais.");
-                output.WriteLine("Tempo e vazão medem somente o processamento dos itens; geração e publicação estão fora da medição.");
-                output.WriteLine("Erro do Reservoir Sampling calculado após escalar a amostra para o tamanho total do fluxo.");
-                WriteEvaluation(output, reservoirEvaluation);
-                WriteEvaluation(output, countMinEvaluation);
                 WriteEvaluation(output, learnedCountMinEvaluation);
                 output.WriteLine("");
 
@@ -102,12 +186,12 @@ namespace DAB2026_2_BDS_Data_Synopsis
         {
             return distribution switch
             {
-                FlowDistribution.Random => "Aleatória uniforme",
-                FlowDistribution.Zipf => "Zipf",
-                FlowDistribution.BellCurve => "Curva de sino",
-                FlowDistribution.BellCurveWithMovingPeak => "Curva de sino com pico móvel",
-                FlowDistribution.BellCurveWithTwoPeaks => "Curva de sino com dois picos",
-                FlowDistribution.BellCurveWithRandomPeaks => "Curva de sino com picos aleatórios",
+                //FlowDistribution.Random => "Aleatória uniforme",
+                //FlowDistribution.Zipf => "Zipf",
+                FlowDistribution.BellCurve => "Curva_Sino",
+                //FlowDistribution.BellCurveWithMovingPeak => "Curva_Sino_Pico_Movel",
+                FlowDistribution.BellCurveWithTwoPeaks => "Curva_Sino_Dois_Picos",
+                FlowDistribution.BellCurveWithRandomPeaks => "Curva_Sino_Picos_Aleatorios",
                 _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
             };
         }
