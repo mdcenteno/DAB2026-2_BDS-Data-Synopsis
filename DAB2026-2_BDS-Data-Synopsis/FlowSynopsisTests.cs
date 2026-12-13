@@ -6,9 +6,17 @@ namespace DAB2026_2_BDS_Data_Synopsis
         {
             int peaks = 4;
             double startStandardDeviation = 48.0;
+            int minimumStandardDeviationMultiplier = 1;
+            int maximumStandardDeviationMultiplier = 2;
             int startCmsDepth = 8;
             int startCmsWidth = 64;
+            int minimumCmsWidthMultiplier = 1;
+            int maximumCmsWidthMultiplier = 4;
+            int cmsWidthMultiplierStep = 4;
             int startCandidateCapacity = 256;
+            int minimumCandidateCapacityMultiplier = 1;
+            int maximumCandidateCapacityMultiplier = 4;
+            int candidateCapacityMultiplierStep = 2;
 
             double standardDeviation;
             int cmsDepth;
@@ -24,34 +32,34 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
             foreach (var distribution in distributions)
             {
-                for (int i = 1; i <= 2; i++)
+                for (int standardDeviationMultiplier = minimumStandardDeviationMultiplier;
+                     standardDeviationMultiplier <= maximumStandardDeviationMultiplier;
+                     standardDeviationMultiplier++)
                 {
-                    standardDeviation = startStandardDeviation * i;
-                    for (int j = 1; j <= 4; j = j * 4)
+                    standardDeviation = startStandardDeviation * standardDeviationMultiplier;
+                    for (int cmsWidthMultiplier = minimumCmsWidthMultiplier;
+                         cmsWidthMultiplier <= maximumCmsWidthMultiplier;
+                         cmsWidthMultiplier *= cmsWidthMultiplierStep)
                     {
                         cmsDepth = startCmsDepth;
-                        cmsWidth = startCmsWidth * j * 2;
+                        cmsWidth = startCmsWidth * cmsWidthMultiplier * 2;
                         reservoirSampleSize = cmsWidth * cmsDepth;
 
-                        ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
-                        CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+                        for (int candidateCapacityMultiplier = minimumCandidateCapacityMultiplier;
+                             candidateCapacityMultiplier <= maximumCandidateCapacityMultiplier;
+                             candidateCapacityMultiplier *= candidateCapacityMultiplierStep)
+                        {
+                            candidateCapacity = startCandidateCapacity * candidateCapacityMultiplier;
+                            Console.WriteLine("candidateCapacity: " + candidateCapacity);
 
-                        int candidateCapacityMultiplier = 1;
-                        candidateCapacity = startCandidateCapacity;// * 4;
-                        Console.WriteLine("candidateCapacity: " + candidateCapacity);
-                        LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-                        //for (int candidateCapacityMultiplier = 1; candidateCapacityMultiplier <= 4; candidateCapacityMultiplier *= 2)
-                        //{
-                        //    candidateCapacity = startCandidateCapacity * candidateCapacityMultiplier;
-                        //    Console.WriteLine("candidateCapacity: " + candidateCapacity);
-                        //    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-                        //    TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, candidateCapacityMultiplier, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
-                        //}
+                            ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+                            CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+                            LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                            FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+                            PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
 
-                        FlowGenerator flowGenerator = new FlowGenerator(maxValue);
-                        PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
-
-                        TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, candidateCapacityMultiplier, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+                            TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, candidateCapacityMultiplier, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+                        }
                     }
                 }
             }
