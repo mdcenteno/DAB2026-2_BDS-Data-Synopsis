@@ -10,6 +10,62 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int maxValue = 400000;
             //Inspector inspector = new Inspector(flowSize, flowGenerator);
 
+            //TesteInstancia(flowSize, maxValue);
+            
+            TesteArvore(flowSize, maxValue);
+        }
+
+        private static void TesteArvore(int flowSize, int maxValue)
+        {
+            int picos = 4;
+            double startStandardDeviation = 48.0;
+            int startCmsDepth = 8;
+            int startCmsWidth = 64;
+            int startCandidateCapacity = 256;
+
+            double standardDeviation;
+            int cmsDepth;
+            int cmsWidth;
+            int reservoirSampleSize;
+            int candidateCapacity;
+
+            foreach (var distribution in Enum.GetValues<FlowDistribution>())
+            {
+                for (int i = 1; i <= 2; i++)
+                {
+                    standardDeviation = startStandardDeviation * i;
+                    for (int j = 1; j <= 4; j = j * 4)
+                    {
+                        cmsDepth = startCmsDepth;
+                        cmsWidth = startCmsWidth * j * 2;
+                        reservoirSampleSize = cmsWidth * cmsDepth;
+
+                        ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+                        CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+
+                        int k = 1;
+                        candidateCapacity = startCandidateCapacity;// * 4;
+                        Console.WriteLine("candidateCapacity: " + candidateCapacity);
+                        LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                        //for (int k = 1; k <= 4; k = k * 2)
+                        //{
+                        //    candidateCapacity = startCandidateCapacity * k;
+                        //    Console.WriteLine("candidateCapacity: " + candidateCapacity);
+                        //    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                        //    TestaFluxo(k, flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+                        //}
+
+                        FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+                        PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+
+                        TestaFluxo(k, flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, picos, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+                    }
+                }
+            }
+        }
+
+        private static void TesteInstancia(int flowSize, int maxValue)
+        {
             FlowGenerator flowGenerator = new FlowGenerator(maxValue);
             PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
             FlowDistribution distribution = FlowDistribution.BellCurveWithTwoPeaks;
@@ -22,55 +78,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
             CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
             LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-
             TestaFluxo(1, flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 4, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
-
-
-            //int picos = 4;
-            //double startStandardDeviation = 48.0;
-            //int startCmsDepth = 8;
-            //int startCmsWidth = 64;
-            //int startCandidateCapacity = 256;
-
-            //double standardDeviation;
-            //int cmsDepth;
-            //int cmsWidth;
-            //int reservoirSampleSize;
-            //int candidateCapacity;
-
-            //foreach (var distribution in Enum.GetValues<FlowDistribution>())
-            //{
-            //    for (int i = 1; i <= 2; i++)
-            //    {
-            //        standardDeviation = startStandardDeviation * i;
-            //        for (int j = 1; j <= 4; j = j * 4)
-            //        {
-            //            cmsDepth = startCmsDepth;
-            //            cmsWidth = startCmsWidth * j * 2;
-            //            reservoirSampleSize = cmsWidth * cmsDepth;
-
-            //            ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
-            //            CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
-
-            //            int k = 1;
-            //            candidateCapacity = startCandidateCapacity;// * 4;
-            //            Console.WriteLine("candidateCapacity: " + candidateCapacity);
-            //            LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-            //            //for (int k = 1; k <= 4; k = k * 2)
-            //            //{
-            //            //    candidateCapacity = startCandidateCapacity * k;
-            //            //    Console.WriteLine("candidateCapacity: " + candidateCapacity);
-            //            //    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-            //            //    TestaFluxo(k, flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
-            //            //}
-
-            //            FlowGenerator flowGenerator = new FlowGenerator(maxValue);
-            //            PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
-
-            //            TestaFluxo(k, flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, picos, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
-            //        }
-            //    }
-            //}
         }
 
         private static void TestaFluxo(
