@@ -26,31 +26,26 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 PerformanceEvaluationResults results;
                 if (distribution == FlowDistribution.Random)
                 {
-                    foreach (int cmsWidth in cmsWidths)
+                    int cmsWidth = cmsWidths[cmsWidths.Length - 1];
+                    int cmsDepth = cmsDepths[cmsDepths.Length - 1];
+                    int reservoirSampleSize = cmsWidth * cmsDepth;
+                    int candidateCapacity = candidateCapacities[candidateCapacities.Length - 1];
+
+                    Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
+
+                    ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+                    CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+                    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                    FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+                    PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+
+                    results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, 0,
+                        cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 0,
+                        distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
+
+                    if (results.CountMinSketch.ErrorPercentage == 0)
                     {
-                        foreach (int cmsDepth in cmsDepths)
-                        {
-                            int reservoirSampleSize = cmsWidth * cmsDepth;
-                            foreach (int candidateCapacity in candidateCapacities)
-                            {
-                                Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
-
-                                ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
-                                CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
-                                LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-                                FlowGenerator flowGenerator = new FlowGenerator(maxValue);
-                                PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
-
-                                results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, 0,
-                                    cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 0,
-                                    distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
-
-                                if (results.CountMinSketch.ErrorPercentage == 0)
-                                {
-                                    break;
-                                }
-                            }
-                        }
+                        break;
                     }
                 }
                 else
@@ -130,18 +125,19 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int cmsWidth,
             int reservoirSampleSize,
             int candidateCapacity,
-            int picos,
+            int peaks,
             FlowDistribution distribution,
             ReservoirSampling reservoirSampling, CountMinSketch countMinSketch, LearnedCountMinSketch learnedCountMinSketch,
             TextFileOutput globalOutput)
         {
             Console.WriteLine($"Flow Distribution: {distribution}");
             Console.WriteLine("Standard Deviation: " + standardDeviation);
+            Console.WriteLine("Peaks: " + peaks);
             Console.WriteLine("CMS Depth: " + cmsDepth);
             Console.WriteLine("CMS Width: " + cmsWidth);
             Console.WriteLine("Reservoir Sample Size: " + reservoirSampleSize);
 
-            string outputFilePath = Path.Combine("output", $"histogram_{GetDistributionName(distribution)}_D_{cmsDepth}_W_{cmsWidth}_C_{candidateCapacity}_P_{picos}_SD_{(int)standardDeviation}_{DateTime.Now:yyyyMMdd_HHmmss}");
+            string outputFilePath = Path.Combine("output", $"histogram_{GetDistributionName(distribution)}_P_{peaks}_SD_{(int)standardDeviation}_W_{cmsWidth}_D_{cmsDepth}_C_{candidateCapacity}_{DateTime.Now:yyyyMMdd_HHmmss}");
             PerformanceEvaluationResult reservoirEvaluation;
             PerformanceEvaluationResult countMinEvaluation;
             PerformanceEvaluationResult learnedCountMinEvaluation;
@@ -152,7 +148,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 output.WriteLine($"Tamanho do fluxo: {flowSize} itens");
                 if (distribution == FlowDistribution.BellCurve)
                 {
-                    output.WriteLine($"Picos aleatórios no fluxo: {picos}");
+                    output.WriteLine($"Picos aleatórios no fluxo: {peaks}");
                 }
                 output.WriteLine($"Domínio dos valores: 0 a {maxValue - 1} (maxValue = {maxValue})");
                 output.WriteLine($"Distribuição: {GetDistributionName(distribution)}");
@@ -167,7 +163,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     int item = distribution switch
                     {
                         FlowDistribution.Random => flowGenerator.GenerateRandom(),
-                        FlowDistribution.BellCurve => flowGenerator.GenerateBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
+                        FlowDistribution.BellCurve => flowGenerator.GenerateBellCurveWithRandomPeaks(standardDeviation, flowSize, peaks),
                         _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
                     };
 
