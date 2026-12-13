@@ -2,31 +2,16 @@ namespace DAB2026_2_BDS_Data_Synopsis
 {
     internal static class FlowSynopsisTests
     {
-        public static void TesteArvore(int flowSize, int maxValue, int peakCountMaximum)
+        public static void TesteArvore(int flowSize, int maxValue)
         {
-            if (peakCountMaximum < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(peakCountMaximum), "The maximum peak count must be greater than zero.");
-            }
+            // Bell Curve parameters
+            int[] peaks = [1, 2, 3, 4];
+            double[] standardDeviations = [48.0, 96.0];
 
-            double startStandardDeviation = 48.0;
-            int minimumStandardDeviationMultiplier = 1;
-            int maximumStandardDeviationMultiplier = 2;
-            int startCmsDepth = 8;
-            int startCmsWidth = 64;
-            int minimumCmsWidthMultiplier = 1;
-            int maximumCmsWidthMultiplier = 4;
-            int cmsWidthMultiplierStep = 4;
-            int startCandidateCapacity = 256;
-            int minimumCandidateCapacityMultiplier = 1;
-            int maximumCandidateCapacityMultiplier = 16;
-            int candidateCapacityMultiplierStep = 2;
-
-            double standardDeviation;
-            int cmsDepth;
-            int cmsWidth;
-            int reservoirSampleSize;
-            int candidateCapacity;
+            // Memory budget parameters
+            int[] cmsDepths = [8, 16];
+            int[] cmsWidths = [128, 512, 1024];
+            int[] candidateCapacities = [256, 512, 1024, 2048, 4096];
             
             string executionTimestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             string globalOutputFilePath = Path.Combine("output", $"results_{executionTimestamp}.txt");
@@ -39,35 +24,16 @@ namespace DAB2026_2_BDS_Data_Synopsis
             var distributions = Enum.GetValues<FlowDistribution>();
             foreach (var distribution in distributions)
             {
-                int peakCountMinimum = 1;
-                int distributionPeakCountMaximum = distribution == FlowDistribution.BellCurve
-                    ? peakCountMaximum
-                    : 1;
-
-                for (int peakCount = peakCountMinimum;
-                     peakCount <= distributionPeakCountMaximum;
-                     peakCount++)
+                PerformanceEvaluationResults results;
+                if (distribution == FlowDistribution.Random)
                 {
-                    PerformanceEvaluationResults results;
-
-                    for (int standardDeviationMultiplier = minimumStandardDeviationMultiplier;
-                         standardDeviationMultiplier <= maximumStandardDeviationMultiplier;
-                         standardDeviationMultiplier++)
+                    foreach (int cmsWidth in cmsWidths)
                     {
-                        standardDeviation = startStandardDeviation * standardDeviationMultiplier;
-                        for (int cmsWidthMultiplier = minimumCmsWidthMultiplier;
-                             cmsWidthMultiplier <= maximumCmsWidthMultiplier;
-                             cmsWidthMultiplier *= cmsWidthMultiplierStep)
+                        foreach (int cmsDepth in cmsDepths)
                         {
-                            cmsDepth = startCmsDepth;
-                            cmsWidth = startCmsWidth * cmsWidthMultiplier * 2;
-                            reservoirSampleSize = cmsWidth * cmsDepth;
-
-                            for (int candidateCapacityMultiplier = minimumCandidateCapacityMultiplier;
-                                 candidateCapacityMultiplier <= maximumCandidateCapacityMultiplier;
-                                 candidateCapacityMultiplier *= candidateCapacityMultiplierStep)
+                            int reservoirSampleSize = cmsWidth * cmsDepth;
+                            foreach (int candidateCapacity in candidateCapacities)
                             {
-                                candidateCapacity = startCandidateCapacity * candidateCapacityMultiplier;
                                 Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
 
                                 ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
@@ -76,11 +42,49 @@ namespace DAB2026_2_BDS_Data_Synopsis
                                 FlowGenerator flowGenerator = new FlowGenerator(maxValue);
                                 PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
 
-                                results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peakCount, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
+                                results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, 0,
+                                    cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 0,
+                                    distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
 
-                                if (results.LearnedCountMinSketch.ErrorPercentage == 0)
+                                if (results.CountMinSketch.ErrorPercentage == 0)
                                 {
                                     break;
+                                }
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    foreach (int peak in peaks)
+                    {
+                        foreach (double standardDeviation in standardDeviations)
+                        {
+                            foreach (int cmsWidth in cmsWidths)
+                            {
+                                foreach (int cmsDepth in cmsDepths)
+                                {
+                                    int reservoirSampleSize = cmsWidth * cmsDepth;
+
+                                    foreach (int candidateCapacity in candidateCapacities)
+                                    {
+                                        Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
+
+                                        ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+                                        CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+                                        LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                                        FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+                                        PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+
+                                        results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation,
+                                            cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peak,
+                                            distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
+
+                                        if (results.CountMinSketch.ErrorPercentage == 0)
+                                        {
+                                            break;
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -138,7 +142,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             Console.WriteLine("CMS Width: " + cmsWidth);
             Console.WriteLine("Reservoir Sample Size: " + reservoirSampleSize);
 
-            string outputFilePath = Path.Combine("output", $"histogram_{GetDistributionName(distribution)}_SD_{(int)standardDeviation}_D_{cmsDepth}_W_{cmsWidth}_C_{candidateCapacity}_{DateTime.Now:yyyyMMdd_HHmmss}");
+            string outputFilePath = Path.Combine("output", $"histogram_{GetDistributionName(distribution)}_D_{cmsDepth}_W_{cmsWidth}_C_{candidateCapacity}_P_{picos}_SD_{(int)standardDeviation}_{DateTime.Now:yyyyMMdd_HHmmss}");
             PerformanceEvaluationResult reservoirEvaluation;
             PerformanceEvaluationResult countMinEvaluation;
             PerformanceEvaluationResult learnedCountMinEvaluation;
