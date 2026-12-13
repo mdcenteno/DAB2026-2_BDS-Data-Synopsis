@@ -1,0 +1,209 @@
+namespace DAB2026_2_BDS_Data_Synopsis
+{
+    internal static class FlowSynopsisTests
+    {
+        public static void TesteArvore(int flowSize, int maxValue, FlowDistribution? selectedDistribution = null)
+        {
+            int peaks = 4;
+            double startStandardDeviation = 48.0;
+            int startCmsDepth = 8;
+            int startCmsWidth = 64;
+            int startCandidateCapacity = 256;
+
+            double standardDeviation;
+            int cmsDepth;
+            int cmsWidth;
+            int reservoirSampleSize;
+            int candidateCapacity;
+
+            var distributions = Enum.GetValues<FlowDistribution>();
+            if (selectedDistribution.HasValue)
+            {
+                distributions = [selectedDistribution.Value];
+            }
+
+            foreach (var distribution in distributions)
+            {
+                for (int i = 1; i <= 2; i++)
+                {
+                    standardDeviation = startStandardDeviation * i;
+                    for (int j = 1; j <= 4; j = j * 4)
+                    {
+                        cmsDepth = startCmsDepth;
+                        cmsWidth = startCmsWidth * j * 2;
+                        reservoirSampleSize = cmsWidth * cmsDepth;
+
+                        ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+                        CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+
+                        int candidateCapacityMultiplier = 1;
+                        candidateCapacity = startCandidateCapacity;// * 4;
+                        Console.WriteLine("candidateCapacity: " + candidateCapacity);
+                        LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                        //for (int candidateCapacityMultiplier = 1; candidateCapacityMultiplier <= 4; candidateCapacityMultiplier *= 2)
+                        //{
+                        //    candidateCapacity = startCandidateCapacity * candidateCapacityMultiplier;
+                        //    Console.WriteLine("candidateCapacity: " + candidateCapacity);
+                        //    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                        //    TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, candidateCapacityMultiplier, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+                        //}
+
+                        FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+                        PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+
+                        TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, candidateCapacityMultiplier, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+                    }
+                }
+            }
+        }
+
+        public static void TesteInstancia(int flowSize, int maxValue)
+        {
+            FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+            PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+            FlowDistribution distribution = FlowDistribution.TwoPeaksBellCurve;
+            double standardDeviation = 96.0;
+            int cmsDepth = 8;
+            int cmsWidth = 1024;
+            int reservoirSampleSize = cmsWidth * cmsDepth;
+            int candidateCapacity = 1024;
+            int candidateCapacityMultiplier = 1;
+
+            ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+            CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+            LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+            TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, candidateCapacityMultiplier, 4, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+        }
+
+        private static void TestaFluxo(
+            int flowSize,
+            int maxValue,
+            FlowGenerator flowGenerator, PerformanceEvaluator performanceEvaluator,
+            double standardDeviation,
+            int cmsDepth,
+            int cmsWidth,
+            int reservoirSampleSize,
+            int candidateCapacity,
+            int candidateCapacityMultiplier,
+            int picos,
+            FlowDistribution distribution,
+            ReservoirSampling reservoirSampling, CountMinSketch countMinSketch, LearnedCountMinSketch learnedCountMinSketch)
+        {
+            Console.WriteLine($"Flow Distribution: {distribution}");
+            Console.WriteLine("Standard Deviation: " + standardDeviation);
+            Console.WriteLine("CMS Depth: " + cmsDepth);
+            Console.WriteLine("CMS Width: " + cmsWidth);
+            Console.WriteLine("Reservoir Sample Size: " + reservoirSampleSize);
+
+            string outputFilePath = Path.Combine("output", $"results_{GetDistributionName(distribution)}_D_{cmsDepth}_W_{cmsWidth}_C_{candidateCapacity}_SD_{(int)standardDeviation}_{DateTime.Now:yyyyMMdd_HHmmss}");
+
+            using (TextFileOutput output = new TextFileOutput(outputFilePath))
+            {
+                output.WriteLine("Parâmetros da execução:");
+                output.WriteLine($"Tamanho do fluxo: {flowSize} itens");
+                if (distribution == FlowDistribution.RandomPeaksBellCurve)
+                {
+                    output.WriteLine($"Picos aleatórios no fluxo: {picos}");
+                }
+                output.WriteLine($"Domínio dos valores: 0 a {maxValue - 1} (maxValue = {maxValue})");
+                output.WriteLine($"Distribuição: {GetDistributionName(distribution)}");
+                output.WriteLine($"Desvio padrão: {standardDeviation}");
+                output.WriteLine($"Tamanho da amostra Reservoir Sampling: {reservoirSampleSize}");
+                output.WriteLine($"Count-Min Sketch: profundidade = {cmsDepth}, largura = {cmsWidth}");
+                output.WriteLine($"Capacidade de candidatos do Learned Count-Min Sketch: {candidateCapacity}");
+                output.WriteLine("");
+
+                for (int l = 0; l < flowSize; l++)
+                {
+                    int item = distribution switch
+                    {
+                        FlowDistribution.Random => flowGenerator.spitOutRandom(),
+                        //FlowDistribution.Zipf => flowGenerator.spitOutZipf(1.0),
+                        FlowDistribution.BellCurve => flowGenerator.spitOutBellCurve(standardDeviation),
+                        //FlowDistribution.BellCurveWithMovingPeak => flowGenerator.spitOutBellCurveWithMovingPeak(standardDeviation, flowSize),
+                        FlowDistribution.TwoPeaksBellCurve => flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize),
+                        //FlowDistribution.BellCurveWithRandomPeaks => flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
+                        _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
+                    };
+
+                    //inspector.Snapshot(i, output);
+                }
+
+                double reservoirScale = flowGenerator.FlowResult.Count
+                    / (double)Math.Min(reservoirSampleSize, flowGenerator.FlowResult.Count);
+
+                output.WriteLine("Avaliação de desempenho:");
+                output.WriteLine("Erro percentual agregado = soma dos erros absolutos / total de itens reais.");
+                output.WriteLine("Tempo e vazão medem somente o processamento dos itens; geração e publicação estão fora da medição.");
+                output.WriteLine("Erro do Reservoir Sampling calculado após escalar a amostra para o tamanho total do fluxo.");
+
+                if (candidateCapacityMultiplier == 1)
+                {
+                    PerformanceEvaluationResult reservoirEvaluation = performanceEvaluator.Evaluate(
+                        "Reservoir Sampling",
+                        flowGenerator.FlowResult,
+                        flowGenerator.FlowResultHistogram,
+                        item => reservoirSampling.Receive(item),
+                        reservoirSampling.PublishResults,
+                        reservoirScale);
+                    PerformanceEvaluationResult countMinEvaluation = performanceEvaluator.Evaluate(
+                        "Count-Min Sketch",
+                        flowGenerator.FlowResult,
+                        flowGenerator.FlowResultHistogram,
+                        item => countMinSketch.Receive(item),
+                        countMinSketch.PublishResults);
+
+                    WriteEvaluation(output, reservoirEvaluation);
+                    WriteEvaluation(output, countMinEvaluation);
+                }
+                PerformanceEvaluationResult learnedCountMinEvaluation = performanceEvaluator.Evaluate(
+                    "Learned Count-Min Sketch",
+                    flowGenerator.FlowResult,
+                    flowGenerator.FlowResultHistogram,
+                    item => learnedCountMinSketch.Receive(item),
+                    learnedCountMinSketch.PublishResults);
+
+                WriteEvaluation(output, learnedCountMinEvaluation);
+                output.WriteLine("");
+
+                output.WriteLine("Final results:");
+
+                output.WriteLine("Reservoir Sampling Results:");
+                output.PrintHistogramBar(reservoirSampling.PublishResults());
+
+                output.WriteLine("Count Min Sketch Results:");
+                output.PrintHistogramBar(countMinSketch.PublishResults());
+
+                output.WriteLine("Learned Count Min Sketch Results:");
+                output.PrintHistogramBar(learnedCountMinSketch.PublishResults());
+
+                output.WriteLine("Flow Generator Histogram:");
+                output.PrintHistogramBar(flowGenerator.FlowResultHistogram);
+            }
+
+            Console.WriteLine($"Results written to: {Path.GetFullPath(outputFilePath)}");
+        }
+
+        private static string GetDistributionName(FlowDistribution distribution)
+        {
+            return distribution switch
+            {
+                FlowDistribution.Random => "Random",
+                FlowDistribution.Zipf => "Zipf",
+                FlowDistribution.BellCurve => "BellCurve",
+                FlowDistribution.MovingPeakBellCurve => "MovingPeakBellCurve",
+                FlowDistribution.TwoPeaksBellCurve => "TwoPeaksBellCurve",
+                FlowDistribution.RandomPeaksBellCurve => "RandomPeaksBellCurve",
+                _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
+            };
+        }
+
+        private static void WriteEvaluation(TextFileOutput output, PerformanceEvaluationResult result)
+        {
+            output.WriteLine($"{result.AlgorithmName}:");
+            output.WriteLine($"  Tempo para processar o fluxo: {result.ElapsedMilliseconds:F2} ms");
+            output.WriteLine($"  Vazão: {result.ThroughputItemsPerSecond:F0} itens/s");
+            output.WriteLine($"  Erro percentual: {result.ErrorPercentage:F2}%");
+        }
+    }
+}
