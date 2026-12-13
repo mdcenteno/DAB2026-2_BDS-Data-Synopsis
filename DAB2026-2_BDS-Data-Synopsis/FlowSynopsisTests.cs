@@ -50,7 +50,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                              candidateCapacityMultiplier *= candidateCapacityMultiplierStep)
                         {
                             candidateCapacity = startCandidateCapacity * candidateCapacityMultiplier;
-                            Console.WriteLine("candidateCapacity: " + candidateCapacity);
+                            Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
 
                             ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
                             CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
