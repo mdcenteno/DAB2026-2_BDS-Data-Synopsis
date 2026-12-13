@@ -9,6 +9,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
         public string FilePath { get; }
 
         public TextFileOutput(string filePath)
+            : this(filePath, append: false, addTimestamp: true)
+        {
+        }
+
+        public TextFileOutput(string filePath, bool append, bool addTimestamp)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
@@ -19,7 +24,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 Directory.CreateDirectory(directory);
             }
 
-            writer = new StreamWriter($"{FilePath}_{DateTime.Now:yyyyMMdd_HHmmss}.txt", append: false);
+            string actualFilePath = addTimestamp
+                ? $"{FilePath}_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+                : FilePath;
+
+            writer = new StreamWriter(actualFilePath, append);
         }
 
         public void WriteLine(string value)
