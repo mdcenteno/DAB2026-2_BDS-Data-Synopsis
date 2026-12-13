@@ -88,11 +88,10 @@ namespace DAB2026_2_BDS_Data_Synopsis
             Console.WriteLine($"Global results written to: {Path.GetFullPath(globalOutputFilePath)}");
         }
 
-        public static void TesteInstancia(int flowSize, int maxValue)
+        public static void TesteInstancia(int flowSize, int maxValue, FlowDistribution distribution, int peaks = 1)
         {
             FlowGenerator flowGenerator = new FlowGenerator(maxValue);
             PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
-            FlowDistribution distribution = FlowDistribution.TwoPeaksBellCurve;
             double standardDeviation = 96.0;
             int cmsDepth = 8;
             int cmsWidth = 1024;
@@ -110,7 +109,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             globalOutput.WriteLine($"Início: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             globalOutput.WriteLine("");
 
-            _ = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 4, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
+            _ = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
             globalOutput.WriteLine($"Fim: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             Console.WriteLine($"Global results written to: {Path.GetFullPath(globalOutputFilePath)}");
         }

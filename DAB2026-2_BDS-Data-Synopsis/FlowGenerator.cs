@@ -23,7 +23,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         {
             if (maxValue <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(maxValue), "O valor máximo deve ser maior que zero.");
+                throw new ArgumentOutOfRangeException(nameof(maxValue), "The maximum value must be greater than zero.");
             }
 
             random ??= Random.Shared;
@@ -45,7 +45,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         {
             if (!double.IsFinite(exponent) || exponent <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(exponent), "O expoente Zipf deve ser finito e maior que zero.");
+                throw new ArgumentOutOfRangeException(nameof(exponent), "The Zipf exponent must be finite and greater than zero.");
             }
 
             if (zipfCumulativeProbabilities == null || zipfExponent != exponent)
@@ -124,17 +124,17 @@ namespace DAB2026_2_BDS_Data_Synopsis
             ValidateStandardDeviation(standardDeviation);
             if (peakCount <= 0 || peakCount > flowSize)
             {
-                throw new ArgumentOutOfRangeException(nameof(peakCount), "A quantidade de picos deve estar entre 1 e o tamanho do fluxo.");
+                throw new ArgumentOutOfRangeException(nameof(peakCount), "Peaks quantity must be between 1 and the flow size.");
             }
 
             if (randomPeakMeans == null)
             {
-                Console.WriteLine("Picos:");
+                Console.WriteLine("Peaks:");
                 randomPeakMeans = new int[peakCount];
                 for (int i = 0; i < peakCount; i++)
                 {
                     randomPeakMeans[i] = random.Next(0, maxValue);
-                    Console.WriteLine($"Pico {i + 1}: {randomPeakMeans[i]}");
+                    Console.WriteLine($"Peak {i + 1}: {randomPeakMeans[i]}");
                 }
 
                 randomPeakFlowSize = flowSize;
@@ -142,7 +142,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             }
             else if (flowSize != randomPeakFlowSize || peakCount != randomPeakCount)
             {
-                throw new InvalidOperationException("O tamanho do fluxo e a quantidade de picos devem permanecer iguais durante a geração.");
+                throw new InvalidOperationException("The flow size and peaks quantity must remain the same during generation.");
             }
 
             index++;
@@ -179,7 +179,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         {
             if (!double.IsFinite(standardDeviation) || standardDeviation < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(standardDeviation), "O desvio padrão deve ser finito e não negativo.");
+                throw new ArgumentOutOfRangeException(nameof(standardDeviation), "The standard deviation must be finite and non-negative.");
             }
         }
 
@@ -187,7 +187,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         {
             if (flowSize <= 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(flowSize), "O tamanho do fluxo deve ser maior que zero.");
+                throw new ArgumentOutOfRangeException(nameof(flowSize), "The flow size must be greater than zero.");
             }
         }
     }
