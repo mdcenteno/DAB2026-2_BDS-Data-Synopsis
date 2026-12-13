@@ -2,17 +2,16 @@ namespace DAB2026_2_BDS_Data_Synopsis
 {
     internal static class FlowSynopsisTests
     {
-        public static void TesteArvore(int flowSize, int maxValue)
+        public static void TesteArvore(FlowSynopsisParameters parameters)
         {
-            // Bell Curve parameters
-            int[] peaks = [1, 2, 3, 4];
-            double[] standardDeviations = [48.0, 96.0];
+            int flowSize = parameters.FlowSize;
+            int maxValue = parameters.MaxValue;
+            int[] cmsDepths = parameters.CmsDepths;
+            int[] cmsWidths = parameters.CmsWidths;
+            int[] candidateCapacities = parameters.CandidateCapacities;
+            int[] peaks = parameters.Peaks;
+            double[] standardDeviations = parameters.StandardDeviations;
 
-            // Memory budget parameters
-            int[] cmsDepths = [8, 16];
-            int[] cmsWidths = [128, 512, 1024];
-            int[] candidateCapacities = [256, 512, 1024, 2048, 4096];
-            
             string executionTimestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             string globalOutputFilePath = Path.Combine("output", $"results_{executionTimestamp}.txt");
 
