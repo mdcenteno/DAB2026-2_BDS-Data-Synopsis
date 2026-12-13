@@ -31,8 +31,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     int reservoirSampleSize = cmsWidth * cmsDepth;
                     int candidateCapacity = candidateCapacities[candidateCapacities.Length - 1];
 
-                    Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
-
                     ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
                     CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
                     LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
@@ -136,6 +134,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             Console.WriteLine("CMS Depth: " + cmsDepth);
             Console.WriteLine("CMS Width: " + cmsWidth);
             Console.WriteLine("Reservoir Sample Size: " + reservoirSampleSize);
+            Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
 
             string outputFilePath = Path.Combine("output", $"histogram_{GetDistributionName(distribution)}_P_{peaks}_SD_{(int)standardDeviation}_W_{cmsWidth}_D_{cmsDepth}_C_{candidateCapacity}_{DateTime.Now:yyyyMMdd_HHmmss}");
             PerformanceEvaluationResult reservoirEvaluation;
