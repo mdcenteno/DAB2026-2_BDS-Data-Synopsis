@@ -2,9 +2,13 @@ namespace DAB2026_2_BDS_Data_Synopsis
 {
     internal static class FlowSynopsisTests
     {
-        public static void TesteArvore(int flowSize, int maxValue, FlowDistribution? selectedDistribution = null)
+        public static void TesteArvore(int flowSize, int maxValue, int peakCountMaximum)
         {
-            int peaks = 4;
+            if (peakCountMaximum < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(peakCountMaximum), "The maximum peak count must be greater than zero.");
+            }
+
             double startStandardDeviation = 48.0;
             int minimumStandardDeviationMultiplier = 1;
             int maximumStandardDeviationMultiplier = 2;
@@ -23,13 +27,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int cmsWidth;
             int reservoirSampleSize;
             int candidateCapacity;
-
-            var distributions = Enum.GetValues<FlowDistribution>();
-            if (selectedDistribution.HasValue)
-            {
-                distributions = [selectedDistribution.Value];
-            }
-
+            
             string executionTimestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             string globalOutputFilePath = Path.Combine("output", $"results_{executionTimestamp}.txt");
 
@@ -38,46 +36,52 @@ namespace DAB2026_2_BDS_Data_Synopsis
             globalOutput.WriteLine($"Início: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             globalOutput.WriteLine("");
 
+            var distributions = Enum.GetValues<FlowDistribution>();
             foreach (var distribution in distributions)
             {
-                int firstStandardDeviationMultiplier = minimumStandardDeviationMultiplier;
-                int lastStandardDeviationMultiplier = UsesStandardDeviation(distribution)
-                    ? maximumStandardDeviationMultiplier
-                    : minimumStandardDeviationMultiplier;
+                int peakCountMinimum = 1;
+                int distributionPeakCountMaximum = distribution == FlowDistribution.BellCurve
+                    ? peakCountMaximum
+                    : 1;
 
-                PerformanceEvaluationResults results;
-
-                for (int standardDeviationMultiplier = minimumStandardDeviationMultiplier;
-                     standardDeviationMultiplier <= maximumStandardDeviationMultiplier;
-                     standardDeviationMultiplier++)
+                for (int peakCount = peakCountMinimum;
+                     peakCount <= distributionPeakCountMaximum;
+                     peakCount++)
                 {
-                    standardDeviation = startStandardDeviation * standardDeviationMultiplier;
-                    for (int cmsWidthMultiplier = minimumCmsWidthMultiplier;
-                         cmsWidthMultiplier <= maximumCmsWidthMultiplier;
-                         cmsWidthMultiplier *= cmsWidthMultiplierStep)
+                    PerformanceEvaluationResults results;
+
+                    for (int standardDeviationMultiplier = minimumStandardDeviationMultiplier;
+                         standardDeviationMultiplier <= maximumStandardDeviationMultiplier;
+                         standardDeviationMultiplier++)
                     {
-                        cmsDepth = startCmsDepth;
-                        cmsWidth = startCmsWidth * cmsWidthMultiplier * 2;
-                        reservoirSampleSize = cmsWidth * cmsDepth;
-
-                        for (int candidateCapacityMultiplier = minimumCandidateCapacityMultiplier;
-                             candidateCapacityMultiplier <= maximumCandidateCapacityMultiplier;
-                             candidateCapacityMultiplier *= candidateCapacityMultiplierStep)
+                        standardDeviation = startStandardDeviation * standardDeviationMultiplier;
+                        for (int cmsWidthMultiplier = minimumCmsWidthMultiplier;
+                             cmsWidthMultiplier <= maximumCmsWidthMultiplier;
+                             cmsWidthMultiplier *= cmsWidthMultiplierStep)
                         {
-                            candidateCapacity = startCandidateCapacity * candidateCapacityMultiplier;
-                            Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
+                            cmsDepth = startCmsDepth;
+                            cmsWidth = startCmsWidth * cmsWidthMultiplier * 2;
+                            reservoirSampleSize = cmsWidth * cmsDepth;
 
-                            ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
-                            CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
-                            LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-                            FlowGenerator flowGenerator = new FlowGenerator(maxValue);
-                            PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
-
-                            results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
-
-                            if (results.LearnedCountMinSketch.ErrorPercentage == 0)
+                            for (int candidateCapacityMultiplier = minimumCandidateCapacityMultiplier;
+                                 candidateCapacityMultiplier <= maximumCandidateCapacityMultiplier;
+                                 candidateCapacityMultiplier *= candidateCapacityMultiplierStep)
                             {
-                                break;
+                                candidateCapacity = startCandidateCapacity * candidateCapacityMultiplier;
+                                Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
+
+                                ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+                                CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+                                LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                                FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+                                PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+
+                                results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peakCount, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput);
+
+                                if (results.LearnedCountMinSketch.ErrorPercentage == 0)
+                                {
+                                    break;
+                                }
                             }
                         }
                     }
