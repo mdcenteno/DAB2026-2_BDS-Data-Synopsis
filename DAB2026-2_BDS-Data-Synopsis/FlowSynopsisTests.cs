@@ -160,7 +160,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     int item = distribution switch
                     {
                         FlowDistribution.Random => flowGenerator.GenerateRandom(),
-                        FlowDistribution.Zipf => flowGenerator.GenerateZipf(1.0),
                         FlowDistribution.BellCurve => flowGenerator.GenerateBellCurve(standardDeviation),
                         FlowDistribution.TwoPeaksBellCurve => flowGenerator.GenerateBellCurveWithTwoPeaks(standardDeviation, flowSize),
                         FlowDistribution.RandomPeaksBellCurve => flowGenerator.GenerateBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
@@ -233,7 +232,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             return distribution switch
             {
                 FlowDistribution.Random => "Random",
-                FlowDistribution.Zipf => "Zipf",
                 FlowDistribution.BellCurve => "BellCurve",
                 FlowDistribution.TwoPeaksBellCurve => "TwoPeaksBellCurve",
                 FlowDistribution.RandomPeaksBellCurve => "RandomPeaksBellCurve",

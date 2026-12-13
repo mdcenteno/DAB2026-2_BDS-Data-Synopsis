@@ -16,8 +16,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
         int randomPeakFlowSize;
         int randomPeakCount;
         int randomPeakSampleIndex;
-        double[]? zipfCumulativeProbabilities;
-        double zipfExponent;
 
         public FlowGenerator(int maxValue)
         {
@@ -39,60 +37,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int value = random.Next(0, maxValue);
             Register(value);
             return value;
-        }
-
-        public int GenerateZipf(double exponent = 1.0)
-        {
-            if (!double.IsFinite(exponent) || exponent <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(exponent), "The Zipf exponent must be finite and greater than zero.");
-            }
-
-            if (zipfCumulativeProbabilities == null || zipfExponent != exponent)
-            {
-                zipfCumulativeProbabilities = BuildZipfCumulativeProbabilities(exponent);
-                zipfExponent = exponent;
-            }
-
-            index++;
-            double sample = random.NextDouble();
-            int low = 0;
-            int high = maxValue - 1;
-            while (low < high)
-            {
-                int middle = low + (high - low) / 2;
-                if (sample <= zipfCumulativeProbabilities[middle])
-                {
-                    high = middle;
-                }
-                else
-                {
-                    low = middle + 1;
-                }
-            }
-
-            Register(low);
-            return low;
-        }
-
-        private double[] BuildZipfCumulativeProbabilities(double exponent)
-        {
-            var cumulativeProbabilities = new double[maxValue];
-            double totalWeight = 0;
-            for (int rank = 1; rank <= maxValue; rank++)
-            {
-                totalWeight += 1.0 / Math.Pow(rank, exponent);
-            }
-
-            double cumulativeWeight = 0;
-            for (int rank = 1; rank <= maxValue; rank++)
-            {
-                cumulativeWeight += 1.0 / Math.Pow(rank, exponent);
-                cumulativeProbabilities[rank - 1] = cumulativeWeight / totalWeight;
-            }
-
-            cumulativeProbabilities[maxValue - 1] = 1.0;
-            return cumulativeProbabilities;
         }
 
         public int GenerateBellCurve(double standardDeviation)
