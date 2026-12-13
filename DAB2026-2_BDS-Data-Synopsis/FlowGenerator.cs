@@ -39,29 +39,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             return value;
         }
 
-        public int GenerateBellCurve(double standardDeviation)
-        {
-            ValidateStandardDeviation(standardDeviation);
-            index++;
-
-            double mean = (maxValue - 1) / 2.0;
-            return GenerateBellCurveValue(mean, standardDeviation);
-        }
-
-        public int GenerateBellCurveWithTwoPeaks(double standardDeviation, int flowSize)
-        {
-            ValidateFlowSize(flowSize);
-            ValidateStandardDeviation(standardDeviation);
-
-            index++;
-            int firstHalfSize = flowSize / 2 + flowSize % 2;
-            double mean = index <= firstHalfSize
-                ? maxValue * 0.25
-                : maxValue * 0.75;
-
-            return GenerateBellCurveValue(mean, standardDeviation);
-        }
-
         public int GenerateBellCurveWithRandomPeaks(double standardDeviation, int flowSize, int peakCount)
         {
             ValidateFlowSize(flowSize);

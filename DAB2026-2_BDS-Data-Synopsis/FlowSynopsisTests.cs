@@ -160,8 +160,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     int item = distribution switch
                     {
                         FlowDistribution.Random => flowGenerator.GenerateRandom(),
-                        FlowDistribution.BellCurve => flowGenerator.GenerateBellCurve(standardDeviation),
-                        FlowDistribution.TwoPeaksBellCurve => flowGenerator.GenerateBellCurveWithTwoPeaks(standardDeviation, flowSize),
                         FlowDistribution.RandomPeaksBellCurve => flowGenerator.GenerateBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
                         _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
                     };
@@ -232,8 +230,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             return distribution switch
             {
                 FlowDistribution.Random => "Random",
-                FlowDistribution.BellCurve => "BellCurve",
-                FlowDistribution.TwoPeaksBellCurve => "TwoPeaksBellCurve",
                 FlowDistribution.RandomPeaksBellCurve => "RandomPeaksBellCurve",
                 _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
             };
@@ -268,9 +264,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
         private static bool UsesStandardDeviation(FlowDistribution distribution)
         {
-            return distribution is FlowDistribution.BellCurve
-                or FlowDistribution.TwoPeaksBellCurve
-                or FlowDistribution.RandomPeaksBellCurve;
+            return distribution is FlowDistribution.RandomPeaksBellCurve;
         }
     }
 }

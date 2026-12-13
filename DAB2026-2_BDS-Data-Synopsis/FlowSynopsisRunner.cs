@@ -7,7 +7,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int flowSize = 1000000;
             int maxValue = 400000;
 
-            FlowSynopsisTests.TesteInstancia(flowSize, maxValue, FlowDistribution.TwoPeaksBellCurve);
+            FlowSynopsisTests.TesteInstancia(flowSize, maxValue, FlowDistribution.RandomPeaksBellCurve);
             //FlowSynopsisTests.TesteArvore(flowSize, maxValue);
         }
     }
