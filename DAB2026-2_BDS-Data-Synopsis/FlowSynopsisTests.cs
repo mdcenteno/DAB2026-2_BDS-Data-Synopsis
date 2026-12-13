@@ -40,6 +40,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
             foreach (var distribution in distributions)
             {
+                int firstStandardDeviationMultiplier = minimumStandardDeviationMultiplier;
+                int lastStandardDeviationMultiplier = UsesStandardDeviation(distribution)
+                    ? maximumStandardDeviationMultiplier
+                    : minimumStandardDeviationMultiplier;
+
                 PerformanceEvaluationResults results;
 
                 for (int standardDeviationMultiplier = minimumStandardDeviationMultiplier;
@@ -156,11 +161,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     int item = distribution switch
                     {
                         FlowDistribution.Random => flowGenerator.spitOutRandom(),
-                        //FlowDistribution.Zipf => flowGenerator.spitOutZipf(1.0),
+                        FlowDistribution.Zipf => flowGenerator.spitOutZipf(1.0),
                         FlowDistribution.BellCurve => flowGenerator.spitOutBellCurve(standardDeviation),
-                        //FlowDistribution.BellCurveWithMovingPeak => flowGenerator.spitOutBellCurveWithMovingPeak(standardDeviation, flowSize),
+                        FlowDistribution.MovingPeakBellCurve => flowGenerator.spitOutBellCurveWithMovingPeak(standardDeviation, flowSize),
                         FlowDistribution.TwoPeaksBellCurve => flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize),
-                        //FlowDistribution.BellCurveWithRandomPeaks => flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
+                        FlowDistribution.RandomPeaksBellCurve => flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
                         _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
                     };
 
@@ -264,6 +269,14 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 output.WriteLine($"  {result.AlgorithmName}: tempo={result.ElapsedMilliseconds:F2} ms, vazão={result.ThroughputItemsPerSecond:F0} itens/s, erro={result.ErrorPercentage:F2}%");
             }
             output.WriteLine("");
+        }
+
+        private static bool UsesStandardDeviation(FlowDistribution distribution)
+        {
+            return distribution is FlowDistribution.BellCurve
+                or FlowDistribution.MovingPeakBellCurve
+                or FlowDistribution.TwoPeaksBellCurve
+                or FlowDistribution.RandomPeaksBellCurve;
         }
     }
 }
