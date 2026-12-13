@@ -104,19 +104,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             return GenerateBellCurveValue(mean, standardDeviation);
         }
 
-        public int spitOutBellCurveWithMovingPeak(double standardDeviation, int flowSize)
-        {
-            ValidateFlowSize(flowSize);
-            ValidateStandardDeviation(standardDeviation);
-
-            index++;
-            double progress = flowSize == 1
-                ? 0
-                : Math.Clamp((index - 1.0) / (flowSize - 1), 0, 1);
-            double mean = progress * (maxValue - 1);
-            return GenerateBellCurveValue(mean, standardDeviation);
-        }
-
         public int spitOutBellCurveWithTwoPeaks(double standardDeviation, int flowSize)
         {
             ValidateFlowSize(flowSize);

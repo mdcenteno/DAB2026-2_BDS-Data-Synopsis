@@ -163,7 +163,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                         FlowDistribution.Random => flowGenerator.spitOutRandom(),
                         FlowDistribution.Zipf => flowGenerator.spitOutZipf(1.0),
                         FlowDistribution.BellCurve => flowGenerator.spitOutBellCurve(standardDeviation),
-                        FlowDistribution.MovingPeakBellCurve => flowGenerator.spitOutBellCurveWithMovingPeak(standardDeviation, flowSize),
                         FlowDistribution.TwoPeaksBellCurve => flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize),
                         FlowDistribution.RandomPeaksBellCurve => flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
                         _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
@@ -237,7 +236,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 FlowDistribution.Random => "Random",
                 FlowDistribution.Zipf => "Zipf",
                 FlowDistribution.BellCurve => "BellCurve",
-                FlowDistribution.MovingPeakBellCurve => "MovingPeakBellCurve",
                 FlowDistribution.TwoPeaksBellCurve => "TwoPeaksBellCurve",
                 FlowDistribution.RandomPeaksBellCurve => "RandomPeaksBellCurve",
                 _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
@@ -274,7 +272,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
         private static bool UsesStandardDeviation(FlowDistribution distribution)
         {
             return distribution is FlowDistribution.BellCurve
-                or FlowDistribution.MovingPeakBellCurve
                 or FlowDistribution.TwoPeaksBellCurve
                 or FlowDistribution.RandomPeaksBellCurve;
         }
