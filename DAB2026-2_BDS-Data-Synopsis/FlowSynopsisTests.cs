@@ -160,11 +160,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 {
                     int item = distribution switch
                     {
-                        FlowDistribution.Random => flowGenerator.spitOutRandom(),
-                        FlowDistribution.Zipf => flowGenerator.spitOutZipf(1.0),
-                        FlowDistribution.BellCurve => flowGenerator.spitOutBellCurve(standardDeviation),
-                        FlowDistribution.TwoPeaksBellCurve => flowGenerator.spitOutBellCurveWithTwoPeaks(standardDeviation, flowSize),
-                        FlowDistribution.RandomPeaksBellCurve => flowGenerator.spitOutBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
+                        FlowDistribution.Random => flowGenerator.GenerateRandom(),
+                        FlowDistribution.Zipf => flowGenerator.GenerateZipf(1.0),
+                        FlowDistribution.BellCurve => flowGenerator.GenerateBellCurve(standardDeviation),
+                        FlowDistribution.TwoPeaksBellCurve => flowGenerator.GenerateBellCurveWithTwoPeaks(standardDeviation, flowSize),
+                        FlowDistribution.RandomPeaksBellCurve => flowGenerator.GenerateBellCurveWithRandomPeaks(standardDeviation, flowSize, picos),
                         _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
                     };
 

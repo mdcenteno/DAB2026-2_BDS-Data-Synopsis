@@ -33,7 +33,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             FlowResultHistogram = new SortedDictionary<int, int>();
         }
 
-        public int spitOutRandom()
+        public int GenerateRandom()
         {
             index++;
             int value = random.Next(0, maxValue);
@@ -41,7 +41,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             return value;
         }
 
-        public int spitOutZipf(double exponent = 1.0)
+        public int GenerateZipf(double exponent = 1.0)
         {
             if (!double.IsFinite(exponent) || exponent <= 0)
             {
@@ -95,7 +95,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             return cumulativeProbabilities;
         }
 
-        public int spitOutBellCurve(double standardDeviation)
+        public int GenerateBellCurve(double standardDeviation)
         {
             ValidateStandardDeviation(standardDeviation);
             index++;
@@ -104,7 +104,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             return GenerateBellCurveValue(mean, standardDeviation);
         }
 
-        public int spitOutBellCurveWithTwoPeaks(double standardDeviation, int flowSize)
+        public int GenerateBellCurveWithTwoPeaks(double standardDeviation, int flowSize)
         {
             ValidateFlowSize(flowSize);
             ValidateStandardDeviation(standardDeviation);
@@ -118,7 +118,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             return GenerateBellCurveValue(mean, standardDeviation);
         }
 
-        public int spitOutBellCurveWithRandomPeaks(double standardDeviation, int flowSize, int peakCount)
+        public int GenerateBellCurveWithRandomPeaks(double standardDeviation, int flowSize, int peakCount)
         {
             ValidateFlowSize(flowSize);
             ValidateStandardDeviation(standardDeviation);
