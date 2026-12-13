@@ -32,6 +32,8 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
             foreach (var distribution in distributions)
             {
+                PerformanceEvaluationResults results;
+
                 for (int standardDeviationMultiplier = minimumStandardDeviationMultiplier;
                      standardDeviationMultiplier <= maximumStandardDeviationMultiplier;
                      standardDeviationMultiplier++)
@@ -58,7 +60,12 @@ namespace DAB2026_2_BDS_Data_Synopsis
                             FlowGenerator flowGenerator = new FlowGenerator(maxValue);
                             PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
 
-                            TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, candidateCapacityMultiplier, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+                            results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+
+                            if (results.LearnedCountMinSketch.ErrorPercentage == 0)
+                            {
+                                break;
+                            }
                         }
                     }
                 }
@@ -75,15 +82,14 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int cmsWidth = 1024;
             int reservoirSampleSize = cmsWidth * cmsDepth;
             int candidateCapacity = 1024;
-            int candidateCapacityMultiplier = 1;
 
             ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
             CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
             LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
-            TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, candidateCapacityMultiplier, 4, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
+            _ = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 4, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch);
         }
 
-        private static void TestaFluxo(
+        private static PerformanceEvaluationResults TestaFluxo(
             int flowSize,
             int maxValue,
             FlowGenerator flowGenerator, PerformanceEvaluator performanceEvaluator,
@@ -92,7 +98,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int cmsWidth,
             int reservoirSampleSize,
             int candidateCapacity,
-            int candidateCapacityMultiplier,
             int picos,
             FlowDistribution distribution,
             ReservoirSampling reservoirSampling, CountMinSketch countMinSketch, LearnedCountMinSketch learnedCountMinSketch)
@@ -103,7 +108,10 @@ namespace DAB2026_2_BDS_Data_Synopsis
             Console.WriteLine("CMS Width: " + cmsWidth);
             Console.WriteLine("Reservoir Sample Size: " + reservoirSampleSize);
 
-            string outputFilePath = Path.Combine("output", $"results_{GetDistributionName(distribution)}_D_{cmsDepth}_W_{cmsWidth}_C_{candidateCapacity}_SD_{(int)standardDeviation}_{DateTime.Now:yyyyMMdd_HHmmss}");
+            string outputFilePath = Path.Combine("output", $"results_{GetDistributionName(distribution)}_SD_{(int)standardDeviation}_D_{cmsDepth}_W_{cmsWidth}_C_{candidateCapacity}_{DateTime.Now:yyyyMMdd_HHmmss}");
+            PerformanceEvaluationResult reservoirEvaluation;
+            PerformanceEvaluationResult countMinEvaluation;
+            PerformanceEvaluationResult learnedCountMinEvaluation;
 
             using (TextFileOutput output = new TextFileOutput(outputFilePath))
             {
@@ -145,32 +153,28 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 output.WriteLine("Tempo e vazão medem somente o processamento dos itens; geração e publicação estão fora da medição.");
                 output.WriteLine("Erro do Reservoir Sampling calculado após escalar a amostra para o tamanho total do fluxo.");
 
-                if (candidateCapacityMultiplier == 1)
-                {
-                    PerformanceEvaluationResult reservoirEvaluation = performanceEvaluator.Evaluate(
-                        "Reservoir Sampling",
-                        flowGenerator.FlowResult,
-                        flowGenerator.FlowResultHistogram,
-                        item => reservoirSampling.Receive(item),
-                        reservoirSampling.PublishResults,
-                        reservoirScale);
-                    PerformanceEvaluationResult countMinEvaluation = performanceEvaluator.Evaluate(
-                        "Count-Min Sketch",
-                        flowGenerator.FlowResult,
-                        flowGenerator.FlowResultHistogram,
-                        item => countMinSketch.Receive(item),
-                        countMinSketch.PublishResults);
-
-                    WriteEvaluation(output, reservoirEvaluation);
-                    WriteEvaluation(output, countMinEvaluation);
-                }
-                PerformanceEvaluationResult learnedCountMinEvaluation = performanceEvaluator.Evaluate(
+                reservoirEvaluation = performanceEvaluator.Evaluate(
+                    "Reservoir Sampling",
+                    flowGenerator.FlowResult,
+                    flowGenerator.FlowResultHistogram,
+                    item => reservoirSampling.Receive(item),
+                    reservoirSampling.PublishResults,
+                    reservoirScale);
+                countMinEvaluation = performanceEvaluator.Evaluate(
+                    "Count-Min Sketch",
+                    flowGenerator.FlowResult,
+                    flowGenerator.FlowResultHistogram,
+                    item => countMinSketch.Receive(item),
+                    countMinSketch.PublishResults);
+                learnedCountMinEvaluation = performanceEvaluator.Evaluate(
                     "Learned Count-Min Sketch",
                     flowGenerator.FlowResult,
                     flowGenerator.FlowResultHistogram,
                     item => learnedCountMinSketch.Receive(item),
                     learnedCountMinSketch.PublishResults);
 
+                WriteEvaluation(output, reservoirEvaluation);
+                WriteEvaluation(output, countMinEvaluation);
                 WriteEvaluation(output, learnedCountMinEvaluation);
                 output.WriteLine("");
 
@@ -190,6 +194,10 @@ namespace DAB2026_2_BDS_Data_Synopsis
             }
 
             Console.WriteLine($"Results written to: {Path.GetFullPath(outputFilePath)}");
+            return new PerformanceEvaluationResults(
+                reservoirEvaluation,
+                countMinEvaluation,
+                learnedCountMinEvaluation);
         }
 
         private static string GetDistributionName(FlowDistribution distribution)
