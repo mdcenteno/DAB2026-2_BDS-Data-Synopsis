@@ -165,6 +165,16 @@ namespace DAB2026_2_BDS_Data_Synopsis
             WriteGlobalCsvEvaluation(globalCsvOutput, flowSize, maxValue, distribution, peaks, standardDeviation, cmsDepth, cmsWidth,
                 reservoirSampleSize, candidateCapacity, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
 
+            return SaidaArquivoTeste(flowSize, maxValue, flowGenerator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, outputFilePath, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
+        }
+
+        private static Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult> SaidaArquivoTeste(
+            int flowSize, int maxValue, FlowGenerator flowGenerator, double standardDeviation, int cmsDepth, 
+            int cmsWidth, int reservoirSampleSize, int candidateCapacity, int peaks, FlowDistribution distribution, 
+            ReservoirSampling reservoirSampling, CountMinSketch countMinSketch, LearnedCountMinSketch learnedCountMinSketch, 
+            string outputFilePath, PerformanceEvaluationResult reservoirEvaluation, PerformanceEvaluationResult countMinEvaluation, 
+            PerformanceEvaluationResult learnedCountMinEvaluation)
+        {
             PerformanceEvaluationOutputData outputData = new PerformanceEvaluationOutputData(
                 flowSize,
                 maxValue,
