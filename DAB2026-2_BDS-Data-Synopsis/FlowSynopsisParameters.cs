@@ -18,7 +18,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         public override string ToString()
         {
             string standardDeviations = string.Join(", ", StandardDeviations.Select(value => value.ToString(CultureInfo.InvariantCulture)));
-            return $"FlowSize={FlowSize}, MaxValue={MaxValue}, CmsDepths=[{string.Join(", ", CmsDepths)}], CmsWidths=[{string.Join(", ", CmsWidths)}], CandidateCapacities=[{string.Join(", ", CandidateCapacities)}], Peaks=[{string.Join(", ", Peaks)}], StandardDeviations=[{standardDeviations}]";
+            return $"fs={FlowSize},mv={MaxValue},cmsDepths=[{string.Join(", ", CmsDepths)}],cmsWidths=[{string.Join(", ", CmsWidths)}],lcmsCc=[{string.Join(", ", CandidateCapacities)}],peaks=[{string.Join(", ", Peaks)}],sd=[{standardDeviations}]";
         }
     }
 }

@@ -8,6 +8,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         private readonly StreamWriter csvOutput;
         private readonly TextFileOutput textOutput;
         private readonly FlowSynopsisParameters parameters;
+        private readonly List<GlobalEvaluationOutputData> evaluations = [];
         private bool completed;
 
         public string OutputFolder { get; private set; }
@@ -49,6 +50,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         {
             ArgumentNullException.ThrowIfNull(evaluation);
 
+            evaluations.Add(evaluation);
             WriteMarkdownEvaluation(evaluation);
             WriteCsvEvaluation(evaluation);
             WriteTextEvaluation(evaluation);
@@ -61,6 +63,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 return;
             }
 
+            WriteMarkdownCharts();
             markdownOutput.WriteLine("");
             markdownOutput.WriteLine($"**Fim:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             textOutput.WriteLine("");
@@ -88,6 +91,71 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     markdownOutput.Dispose();
                 }
             }
+        }
+
+        private void WriteMarkdownCharts()
+        {
+            if (evaluations.Count == 0)
+            {
+                return;
+            }
+
+            markdownOutput.WriteLine("## Gráficos das combinações avaliadas");
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine($"Tamanho do fluxo: {parameters.FlowSize}; valor máximo: {parameters.MaxValue}.");
+            markdownOutput.WriteLine("Nos gráficos, cada combinação aparece para Reservoir Sampling (RS), Count-Min Sketch (CMS) e Learned Count-Min Sketch (LCMS).");
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine("| ID | Distribuição | Picos | Desvio padrão | Profundidade CMS | Largura CMS | Candidatos LCMS | Amostra RS |");
+            markdownOutput.WriteLine("|---|---|---:|---:|---:|---:|---:|---:|");
+
+            for (int i = 0; i < evaluations.Count; i++)
+            {
+                GlobalEvaluationOutputData evaluation = evaluations[i];
+                markdownOutput.WriteLine($"| C{i + 1} | {evaluation.DistributionName} | {evaluation.Peaks} | {evaluation.StandardDeviation.ToString("F2", CultureInfo.InvariantCulture)} | {evaluation.CmsDepth} | {evaluation.CmsWidth} | {evaluation.CandidateCapacity} | {evaluation.ReservoirSampleSize} |");
+            }
+
+            markdownOutput.WriteLine("");
+            WriteMarkdownChart("Erro percentual", "Erro (%)", result => result.ErrorPercentage);
+            WriteMarkdownChart("Tempo de processamento", "Tempo (ms)", result => result.ElapsedMilliseconds);
+            WriteMarkdownChart("Vazão", "Itens por segundo", result => result.ThroughputItemsPerSecond);
+        }
+
+        private void WriteMarkdownChart(string title, string axisLabel, Func<PerformanceEvaluationResult, double> metric)
+        {
+            string[] algorithmCodes = ["RS", "CMS", "LCMS"];
+            List<string> labels = [];
+            List<double> values = [];
+
+            for (int i = 0; i < evaluations.Count; i++)
+            {
+                GlobalEvaluationOutputData evaluation = evaluations[i];
+                PerformanceEvaluationResult[] results =
+                [
+                    evaluation.ReservoirSampling,
+                    evaluation.CountMinSketch,
+                    evaluation.LearnedCountMinSketch
+                ];
+
+                for (int algorithmIndex = 0; algorithmIndex < results.Length; algorithmIndex++)
+                {
+                    labels.Add($"C{i + 1}_{algorithmCodes[algorithmIndex]}");
+                    values.Add(metric(results[algorithmIndex]));
+                }
+            }
+
+            double maximum = values.Max();
+            double axisMaximum = Math.Max(1, Math.Ceiling(maximum * 1.1));
+
+            markdownOutput.WriteLine($"### {title}");
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine("```mermaid");
+            markdownOutput.WriteLine("xychart-beta");
+            markdownOutput.WriteLine($"    title \"{title}\"");
+            markdownOutput.WriteLine($"    x-axis [{string.Join(", ", labels)}]");
+            markdownOutput.WriteLine($"    y-axis \"{axisLabel}\" 0 --> {axisMaximum.ToString("0.##", CultureInfo.InvariantCulture)}");
+            markdownOutput.WriteLine($"    bar [{string.Join(", ", values.Select(value => value.ToString("0.##", CultureInfo.InvariantCulture)))}]");
+            markdownOutput.WriteLine("```");
+            markdownOutput.WriteLine("");
         }
 
         private void WriteTextEvaluation(GlobalEvaluationOutputData evaluation)

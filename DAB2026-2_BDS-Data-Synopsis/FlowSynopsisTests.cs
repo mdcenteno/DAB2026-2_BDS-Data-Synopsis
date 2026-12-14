@@ -20,6 +20,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult> results;
                 if (distribution == FlowDistribution.Random)
                 {
+                    continue;
                     int cmsWidth = cmsWidths[cmsWidths.Length - 1];
                     int cmsDepth = cmsDepths[cmsDepths.Length - 1];
                     int reservoirSampleSize = cmsWidth * cmsDepth;
