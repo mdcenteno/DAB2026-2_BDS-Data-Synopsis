@@ -48,6 +48,23 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 throw new ArgumentOutOfRangeException(nameof(peakCount), "Peaks quantity must be between 1 and the flow size.");
             }
 
+            if (peakCount == 1)
+            {
+                index++;
+                double mean = (maxValue - 1) / 2.0;
+                return GenerateBellCurveValue(mean, standardDeviation);
+            }
+
+            if (peakCount == 2)
+            {
+                index++;
+                int firstHalfSize = flowSize / 2 + flowSize % 2;
+                double mean = index <= firstHalfSize
+                    ? maxValue * 0.25
+                    : maxValue * 0.75;
+                return GenerateBellCurveValue(mean, standardDeviation);
+            }
+
             if (randomPeakMeans == null)
             {
                 Console.WriteLine("Peaks:");
