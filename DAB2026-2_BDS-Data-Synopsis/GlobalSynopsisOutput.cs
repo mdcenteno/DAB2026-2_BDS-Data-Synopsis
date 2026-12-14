@@ -1,0 +1,136 @@
+using System.Globalization;
+
+namespace DAB2026_2_BDS_Data_Synopsis
+{
+    internal sealed class GlobalSynopsisOutput : IDisposable
+    {
+        private readonly TextFileOutput markdownOutput;
+        private readonly StreamWriter csvOutput;
+        private readonly GlobalSynopsisOutputData data;
+        private bool completed;
+
+        public GlobalSynopsisOutput(GlobalSynopsisOutputData data)
+        {
+            ArgumentNullException.ThrowIfNull(data);
+            this.data = data;
+            markdownOutput = new TextFileOutput(data.MarkdownFilePath, append: false, addTimestamp: false);
+            csvOutput = new StreamWriter(data.CsvFilePath, append: false);
+
+            WriteCsvHeader();
+            markdownOutput.WriteLine("# Resumo global da execução");
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine($"**Início:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            markdownOutput.WriteLine("");
+        }
+
+        public string OutputFolder => data.OutputFolder;
+
+        public void WriteEvaluation(GlobalEvaluationOutputData evaluation)
+        {
+            ArgumentNullException.ThrowIfNull(evaluation);
+
+            WriteMarkdownEvaluation(evaluation);
+            WriteCsvEvaluation(evaluation);
+        }
+
+        public void Complete()
+        {
+            if (completed)
+            {
+                return;
+            }
+
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine($"**Fim:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            Console.WriteLine($"Global Markdown results written to: {Path.GetFullPath(data.MarkdownFilePath)}");
+            Console.WriteLine($"Global CSV results written to: {Path.GetFullPath(data.CsvFilePath)}");
+            completed = true;
+        }
+
+        public void Dispose()
+        {
+            try
+            {
+                csvOutput.Dispose();
+            }
+            finally
+            {
+                markdownOutput.Dispose();
+            }
+        }
+
+        private void WriteMarkdownEvaluation(GlobalEvaluationOutputData evaluation)
+        {
+            markdownOutput.WriteLine($"## {evaluation.DistributionName} - {evaluation.Peaks} picos");
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine("### Parâmetros");
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine("| Parâmetro | Valor |");
+            markdownOutput.WriteLine("|---|---:|");
+            markdownOutput.WriteLine($"| Tamanho do fluxo | {evaluation.FlowSize} |");
+            markdownOutput.WriteLine($"| Valor máximo | {evaluation.MaxValue} |");
+            markdownOutput.WriteLine($"| Picos | {evaluation.Peaks} |");
+            markdownOutput.WriteLine($"| Desvio padrão | {evaluation.StandardDeviation:F2} |");
+            markdownOutput.WriteLine($"| Profundidade CMS | {evaluation.CmsDepth} |");
+            markdownOutput.WriteLine($"| Largura CMS | {evaluation.CmsWidth} |");
+            markdownOutput.WriteLine($"| Tamanho da amostra | {evaluation.ReservoirSampleSize} |");
+            markdownOutput.WriteLine($"| Capacidade de candidatos | {evaluation.CandidateCapacity} |");
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine("### Avaliação");
+            markdownOutput.WriteLine("");
+            markdownOutput.WriteLine("| Algoritmo | Tempo (ms) | Vazão (itens/s) | Erro (%) |");
+            markdownOutput.WriteLine("|---|---:|---:|---:|");
+            WriteMarkdownResult(evaluation.ReservoirSampling);
+            WriteMarkdownResult(evaluation.CountMinSketch);
+            WriteMarkdownResult(evaluation.LearnedCountMinSketch);
+            markdownOutput.WriteLine("");
+        }
+
+        private void WriteMarkdownResult(PerformanceEvaluationResult result)
+        {
+            markdownOutput.WriteLine($"| {result.AlgorithmName} | {result.ElapsedMilliseconds:F2} | {result.ThroughputItemsPerSecond:F0} | {result.ErrorPercentage:F2} |");
+        }
+
+        private void WriteCsvHeader()
+        {
+            csvOutput.WriteLine("Distribution,FlowSize,MaxValue,Peaks,StandardDeviation,CmsDepth,CmsWidth,ReservoirSampleSize,CandidateCapacity,ReservoirSamplingElapsedMs,ReservoirSamplingThroughputItemsPerSecond,ReservoirSamplingErrorPercentage,CountMinSketchElapsedMs,CountMinSketchThroughputItemsPerSecond,CountMinSketchErrorPercentage,LearnedCountMinSketchElapsedMs,LearnedCountMinSketchThroughputItemsPerSecond,LearnedCountMinSketchErrorPercentage");
+        }
+
+        private void WriteCsvEvaluation(GlobalEvaluationOutputData evaluation)
+        {
+            string[] fields =
+            [
+                evaluation.DistributionName,
+                evaluation.FlowSize.ToString(CultureInfo.InvariantCulture),
+                evaluation.MaxValue.ToString(CultureInfo.InvariantCulture),
+                evaluation.Peaks.ToString(CultureInfo.InvariantCulture),
+                evaluation.StandardDeviation.ToString(CultureInfo.InvariantCulture),
+                evaluation.CmsDepth.ToString(CultureInfo.InvariantCulture),
+                evaluation.CmsWidth.ToString(CultureInfo.InvariantCulture),
+                evaluation.ReservoirSampleSize.ToString(CultureInfo.InvariantCulture),
+                evaluation.CandidateCapacity.ToString(CultureInfo.InvariantCulture),
+                evaluation.ReservoirSampling.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture),
+                evaluation.ReservoirSampling.ThroughputItemsPerSecond.ToString(CultureInfo.InvariantCulture),
+                evaluation.ReservoirSampling.ErrorPercentage.ToString(CultureInfo.InvariantCulture),
+                evaluation.CountMinSketch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture),
+                evaluation.CountMinSketch.ThroughputItemsPerSecond.ToString(CultureInfo.InvariantCulture),
+                evaluation.CountMinSketch.ErrorPercentage.ToString(CultureInfo.InvariantCulture),
+                evaluation.LearnedCountMinSketch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture),
+                evaluation.LearnedCountMinSketch.ThroughputItemsPerSecond.ToString(CultureInfo.InvariantCulture),
+                evaluation.LearnedCountMinSketch.ErrorPercentage.ToString(CultureInfo.InvariantCulture)
+            ];
+
+            csvOutput.WriteLine(string.Join(",", fields.Select(EscapeCsvField)));
+        }
+
+        private static string EscapeCsvField(string field)
+        {
+            if (field.IndexOfAny([',', '"', '\r', '\n']) < 0)
+            {
+                return field;
+            }
+
+            return $"\"{field.Replace("\"", "\"\"")}\"";
+        }
+    }
+}

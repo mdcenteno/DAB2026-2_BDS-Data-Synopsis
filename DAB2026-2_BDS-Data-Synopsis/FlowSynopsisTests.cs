@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace DAB2026_2_BDS_Data_Synopsis
 {
     internal static class FlowSynopsisTests
@@ -19,13 +17,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
             string globalOutputFilePath = Path.Combine(globalOutputFolder, $"results_f{flowSize}_v{maxValue}_{executionTimestamp}.md");
             string globalCsvOutputFilePath = Path.Combine(globalOutputFolder, $"results_f{flowSize}_v{maxValue}_{executionTimestamp}.csv");
 
-            using TextFileOutput globalOutput = new TextFileOutput(globalOutputFilePath, append: false, addTimestamp: false);
-            using StreamWriter globalCsvOutput = new StreamWriter(globalCsvOutputFilePath, append: false);
-            WriteGlobalCsvHeader(globalCsvOutput);
-            globalOutput.WriteLine("# Resumo global da execução");
-            globalOutput.WriteLine("");
-            globalOutput.WriteLine($"**Início:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            globalOutput.WriteLine("");
+            using GlobalSynopsisOutput globalOutput = new GlobalSynopsisOutput(
+                new GlobalSynopsisOutputData(
+                    globalOutputFolder,
+                    globalOutputFilePath,
+                    globalCsvOutputFilePath));
 
             var distributions = Enum.GetValues<FlowDistribution>();
             foreach (var distribution in distributions)
@@ -46,7 +42,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
                     results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, 0,
                         cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 0,
-                        distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutputFolder, globalOutput, globalCsvOutput);
+                        distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput.OutputFolder, globalOutput);
 
                     if (results[PerformanceEvaluationAlgorithm.CountMinSketch].ErrorPercentage == 0)
                     {
@@ -77,7 +73,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
                                         results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation,
                                             cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peak,
-                                            distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutputFolder, globalOutput, globalCsvOutput);
+                                            distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput.OutputFolder, globalOutput);
 
                                         if (results[PerformanceEvaluationAlgorithm.CountMinSketch].ErrorPercentage == 0)
                                         {
@@ -91,10 +87,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 }
             }
 
-            globalOutput.WriteLine("");
-            globalOutput.WriteLine($"**Fim:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            Console.WriteLine($"Global Markdown results written to: {Path.GetFullPath(globalOutputFilePath)}");
-            Console.WriteLine($"Global CSV results written to: {Path.GetFullPath(globalCsvOutputFilePath)}");
+            globalOutput.Complete();
         }
 
 
@@ -111,8 +104,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             FlowDistribution distribution,
             ReservoirSampling reservoirSampling, CountMinSketch countMinSketch, LearnedCountMinSketch learnedCountMinSketch,
             string outputFolder,
-            TextFileOutput globalOutput,
-            StreamWriter globalCsvOutput)
+            GlobalSynopsisOutput globalOutput)
         {
             Console.WriteLine($"Flow Distribution: {distribution}");
             Console.WriteLine("Standard Deviation: " + standardDeviation);
@@ -160,10 +152,19 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 item => learnedCountMinSketch.Receive(item),
                 learnedCountMinSketch.PublishResults);
 
-            WriteGlobalEvaluation(globalOutput, flowSize, maxValue, distribution, peaks, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity,
-                reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
-            WriteGlobalCsvEvaluation(globalCsvOutput, flowSize, maxValue, distribution, peaks, standardDeviation, cmsDepth, cmsWidth,
-                reservoirSampleSize, candidateCapacity, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
+            globalOutput.WriteEvaluation(new GlobalEvaluationOutputData(
+                GetDistributionName(distribution),
+                flowSize,
+                maxValue,
+                peaks,
+                standardDeviation,
+                cmsDepth,
+                cmsWidth,
+                reservoirSampleSize,
+                candidateCapacity,
+                reservoirEvaluation,
+                countMinEvaluation,
+                learnedCountMinEvaluation));
 
             return SaidaArquivoTeste(flowSize, maxValue, flowGenerator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, outputFilePath, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
         }
@@ -212,100 +213,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 FlowDistribution.BellCurve => "BellCurve",
                 _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
             };
-        }
-
-        private static void WriteGlobalEvaluation(
-            TextFileOutput output,
-            int flowSize,
-            int maxValue,
-            FlowDistribution distribution,
-            int peaks,
-            double standardDeviation,
-            int cmsDepth,
-            int cmsWidth,
-            int reservoirSampleSize,
-            int candidateCapacity,
-            params PerformanceEvaluationResult[] results)
-        {
-            output.WriteLine($"## {GetDistributionName(distribution)} - {peaks} picos");
-            output.WriteLine("");
-            output.WriteLine("### Parâmetros");
-            output.WriteLine("");
-            output.WriteLine("| Parâmetro | Valor |");
-            output.WriteLine("|---|---:|");
-            output.WriteLine($"| Tamanho do fluxo | {flowSize} |");
-            output.WriteLine($"| Valor máximo | {maxValue} |");
-            output.WriteLine($"| Picos | {peaks} |");
-            output.WriteLine($"| Desvio padrão | {standardDeviation:F2} |");
-            output.WriteLine($"| Profundidade CMS | {cmsDepth} |");
-            output.WriteLine($"| Largura CMS | {cmsWidth} |");
-            output.WriteLine($"| Tamanho da amostra | {reservoirSampleSize} |");
-            output.WriteLine($"| Capacidade de candidatos | {candidateCapacity} |");
-            output.WriteLine("");
-            output.WriteLine("### Avaliação");
-            output.WriteLine("");
-            output.WriteLine("| Algoritmo | Tempo (ms) | Vazão (itens/s) | Erro (%) |");
-            output.WriteLine("|---|---:|---:|---:|");
-            foreach (PerformanceEvaluationResult result in results)
-            {
-                output.WriteLine($"| {result.AlgorithmName} | {result.ElapsedMilliseconds:F2} | {result.ThroughputItemsPerSecond:F0} | {result.ErrorPercentage:F2} |");
-            }
-            output.WriteLine("");
-        }
-
-        private static void WriteGlobalCsvHeader(StreamWriter output)
-        {
-            output.WriteLine("Distribution,FlowSize,MaxValue,Peaks,StandardDeviation,CmsDepth,CmsWidth,ReservoirSampleSize,CandidateCapacity,ReservoirSamplingElapsedMs,ReservoirSamplingThroughputItemsPerSecond,ReservoirSamplingErrorPercentage,CountMinSketchElapsedMs,CountMinSketchThroughputItemsPerSecond,CountMinSketchErrorPercentage,LearnedCountMinSketchElapsedMs,LearnedCountMinSketchThroughputItemsPerSecond,LearnedCountMinSketchErrorPercentage");
-        }
-
-        private static void WriteGlobalCsvEvaluation(
-            StreamWriter output,
-            int flowSize,
-            int maxValue,
-            FlowDistribution distribution,
-            int peaks,
-            double standardDeviation,
-            int cmsDepth,
-            int cmsWidth,
-            int reservoirSampleSize,
-            int candidateCapacity,
-            PerformanceEvaluationResult reservoirSampling,
-            PerformanceEvaluationResult countMinSketch,
-            PerformanceEvaluationResult learnedCountMinSketch)
-        {
-            string[] fields =
-            [
-                GetDistributionName(distribution),
-                flowSize.ToString(CultureInfo.InvariantCulture),
-                maxValue.ToString(CultureInfo.InvariantCulture),
-                peaks.ToString(CultureInfo.InvariantCulture),
-                standardDeviation.ToString(CultureInfo.InvariantCulture),
-                cmsDepth.ToString(CultureInfo.InvariantCulture),
-                cmsWidth.ToString(CultureInfo.InvariantCulture),
-                reservoirSampleSize.ToString(CultureInfo.InvariantCulture),
-                candidateCapacity.ToString(CultureInfo.InvariantCulture),
-                reservoirSampling.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture),
-                reservoirSampling.ThroughputItemsPerSecond.ToString(CultureInfo.InvariantCulture),
-                reservoirSampling.ErrorPercentage.ToString(CultureInfo.InvariantCulture),
-                countMinSketch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture),
-                countMinSketch.ThroughputItemsPerSecond.ToString(CultureInfo.InvariantCulture),
-                countMinSketch.ErrorPercentage.ToString(CultureInfo.InvariantCulture),
-                learnedCountMinSketch.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture),
-                learnedCountMinSketch.ThroughputItemsPerSecond.ToString(CultureInfo.InvariantCulture),
-                learnedCountMinSketch.ErrorPercentage.ToString(CultureInfo.InvariantCulture)
-            ];
-
-            output.WriteLine(string.Join(",", fields.Select(EscapeCsvField)));
-        }
-
-        private static string EscapeCsvField(string field)
-        {
-            if (field.IndexOfAny([',', '"', '\r', '\n']) < 0)
-            {
-                return field;
-            }
-
-            return $"\"{field.Replace("\"", "\"\"")}\"";
         }
 
         private static bool UsesStandardDeviation(FlowDistribution distribution)
