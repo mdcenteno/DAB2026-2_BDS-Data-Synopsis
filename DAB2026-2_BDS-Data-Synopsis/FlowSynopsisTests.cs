@@ -127,86 +127,63 @@ namespace DAB2026_2_BDS_Data_Synopsis
             PerformanceEvaluationResult countMinEvaluation;
             PerformanceEvaluationResult learnedCountMinEvaluation;
 
-            using (TextFileOutput output = new TextFileOutput(outputFilePath))
+            for (int l = 0; l < flowSize; l++)
             {
-                output.WriteLine("Parâmetros da execução:");
-                output.WriteLine($"Tamanho do fluxo: {flowSize} itens");
-                if (distribution == FlowDistribution.BellCurve)
+                _ = distribution switch
                 {
-                    output.WriteLine($"Picos aleatórios no fluxo: {peaks}");
-                }
-                output.WriteLine($"Domínio dos valores: 0 a {maxValue - 1} (maxValue = {maxValue})");
-                output.WriteLine($"Distribuição: {GetDistributionName(distribution)} - {peaks} picos");
-                output.WriteLine($"Desvio padrão: {standardDeviation}");
-                output.WriteLine($"Tamanho da amostra Reservoir Sampling: {reservoirSampleSize}");
-                output.WriteLine($"Count-Min Sketch: profundidade = {cmsDepth}, largura = {cmsWidth}");
-                output.WriteLine($"Capacidade de candidatos do Learned Count-Min Sketch: {candidateCapacity}");
-                output.WriteLine("");
-
-                for (int l = 0; l < flowSize; l++)
-                {
-                    int item = distribution switch
-                    {
-                        FlowDistribution.Random => flowGenerator.GenerateRandom(),
-                        FlowDistribution.BellCurve => flowGenerator.GenerateBellCurveWithRandomPeaks(standardDeviation, flowSize, peaks),
-                        _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
-                    };
-
-                    //inspector.Snapshot(i, output);
-                }
-
-                double reservoirScale = flowGenerator.FlowResult.Count
-                    / (double)Math.Min(reservoirSampleSize, flowGenerator.FlowResult.Count);
-
-                output.WriteLine("Avaliação de desempenho:");
-                output.WriteLine("Erro percentual agregado = soma dos erros absolutos / total de itens reais.");
-                output.WriteLine("Tempo e vazão medem somente o processamento dos itens; geração e publicação estão fora da medição.");
-                output.WriteLine("Erro do Reservoir Sampling calculado após escalar a amostra para o tamanho total do fluxo.");
-
-                reservoirEvaluation = performanceEvaluator.Evaluate(
-                    "Reservoir Sampling",
-                    flowGenerator.FlowResult,
-                    flowGenerator.FlowResultHistogram,
-                    item => reservoirSampling.Receive(item),
-                    reservoirSampling.PublishResults,
-                    reservoirScale);
-                countMinEvaluation = performanceEvaluator.Evaluate(
-                    "Count-Min Sketch",
-                    flowGenerator.FlowResult,
-                    flowGenerator.FlowResultHistogram,
-                    item => countMinSketch.Receive(item),
-                    countMinSketch.PublishResults);
-                learnedCountMinEvaluation = performanceEvaluator.Evaluate(
-                    "Learned Count-Min Sketch",
-                    flowGenerator.FlowResult,
-                    flowGenerator.FlowResultHistogram,
-                    item => learnedCountMinSketch.Receive(item),
-                    learnedCountMinSketch.PublishResults);
-
-                WriteEvaluation(output, reservoirEvaluation);
-                WriteEvaluation(output, countMinEvaluation);
-                WriteEvaluation(output, learnedCountMinEvaluation);
-                output.WriteLine("");
-
-                WriteGlobalEvaluation(globalOutput, flowSize, maxValue, distribution, peaks, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity,
-                    reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
-                WriteGlobalCsvEvaluation(globalCsvOutput, flowSize, maxValue, distribution, peaks, standardDeviation, cmsDepth, cmsWidth,
-                    reservoirSampleSize, candidateCapacity, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
-
-                output.WriteLine("Final results:");
-
-                output.WriteLine("Reservoir Sampling Results:");
-                output.PrintHistogramBar(reservoirSampling.PublishResults());
-
-                output.WriteLine("Count Min Sketch Results:");
-                output.PrintHistogramBar(countMinSketch.PublishResults());
-
-                output.WriteLine("Learned Count Min Sketch Results:");
-                output.PrintHistogramBar(learnedCountMinSketch.PublishResults());
-
-                output.WriteLine("Flow Generator Histogram:");
-                output.PrintHistogramBar(flowGenerator.FlowResultHistogram);
+                    FlowDistribution.Random => flowGenerator.GenerateRandom(),
+                    FlowDistribution.BellCurve => flowGenerator.GenerateBellCurveWithRandomPeaks(standardDeviation, flowSize, peaks),
+                    _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
+                };
             }
+
+            double reservoirScale = flowGenerator.FlowResult.Count
+                / (double)Math.Min(reservoirSampleSize, flowGenerator.FlowResult.Count);
+
+            reservoirEvaluation = performanceEvaluator.Evaluate(
+                "Reservoir Sampling",
+                flowGenerator.FlowResult,
+                flowGenerator.FlowResultHistogram,
+                item => reservoirSampling.Receive(item),
+                reservoirSampling.PublishResults,
+                reservoirScale);
+            countMinEvaluation = performanceEvaluator.Evaluate(
+                "Count-Min Sketch",
+                flowGenerator.FlowResult,
+                flowGenerator.FlowResultHistogram,
+                item => countMinSketch.Receive(item),
+                countMinSketch.PublishResults);
+            learnedCountMinEvaluation = performanceEvaluator.Evaluate(
+                "Learned Count-Min Sketch",
+                flowGenerator.FlowResult,
+                flowGenerator.FlowResultHistogram,
+                item => learnedCountMinSketch.Receive(item),
+                learnedCountMinSketch.PublishResults);
+
+            WriteGlobalEvaluation(globalOutput, flowSize, maxValue, distribution, peaks, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity,
+                reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
+            WriteGlobalCsvEvaluation(globalCsvOutput, flowSize, maxValue, distribution, peaks, standardDeviation, cmsDepth, cmsWidth,
+                reservoirSampleSize, candidateCapacity, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
+
+            PerformanceEvaluationOutputData outputData = new PerformanceEvaluationOutputData(
+                flowSize,
+                maxValue,
+                GetDistributionName(distribution),
+                distribution == FlowDistribution.BellCurve,
+                peaks,
+                standardDeviation,
+                cmsDepth,
+                cmsWidth,
+                reservoirSampleSize,
+                candidateCapacity,
+                reservoirEvaluation,
+                countMinEvaluation,
+                learnedCountMinEvaluation,
+                reservoirSampling.PublishResults(),
+                countMinSketch.PublishResults(),
+                learnedCountMinSketch.PublishResults(),
+                flowGenerator.FlowResultHistogram);
+            new PerformanceEvaluationOutputGenerator().Generate(outputFilePath, outputData);
 
             Console.WriteLine($"Results written to: {Path.GetFullPath(outputFilePath)}");
             return new Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult>
@@ -225,14 +202,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 FlowDistribution.BellCurve => "BellCurve",
                 _ => throw new ArgumentOutOfRangeException(nameof(distribution), distribution, "Distribuição não suportada.")
             };
-        }
-
-        private static void WriteEvaluation(TextFileOutput output, PerformanceEvaluationResult result)
-        {
-            output.WriteLine($"{result.AlgorithmName}:");
-            output.WriteLine($"  Tempo para processar o fluxo: {result.ElapsedMilliseconds:F2} ms");
-            output.WriteLine($"  Vazão: {result.ThroughputItemsPerSecond:F0} itens/s");
-            output.WriteLine($"  Erro percentual: {result.ErrorPercentage:F2}%");
         }
 
         private static void WriteGlobalEvaluation(
