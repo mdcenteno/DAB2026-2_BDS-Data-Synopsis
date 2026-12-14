@@ -30,7 +30,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             var distributions = Enum.GetValues<FlowDistribution>();
             foreach (var distribution in distributions)
             {
-                PerformanceEvaluationResults results;
+                Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult> results;
                 if (distribution == FlowDistribution.Random)
                 {
                     int cmsWidth = cmsWidths[cmsWidths.Length - 1];
@@ -48,7 +48,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                         cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 0,
                         distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutputFolder, globalOutput, globalCsvOutput);
 
-                    if (results.CountMinSketch.ErrorPercentage == 0)
+                    if (results[PerformanceEvaluationAlgorithm.CountMinSketch].ErrorPercentage == 0)
                     {
                         break;
                     }
@@ -79,7 +79,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                                             cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peak,
                                             distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutputFolder, globalOutput, globalCsvOutput);
 
-                                        if (results.CountMinSketch.ErrorPercentage == 0)
+                                        if (results[PerformanceEvaluationAlgorithm.CountMinSketch].ErrorPercentage == 0)
                                         {
                                             break;
                                         }
@@ -98,7 +98,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         }
 
 
-        private static PerformanceEvaluationResults TestaFluxo(
+        private static Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult> TestaFluxo(
             int flowSize,
             int maxValue,
             FlowGenerator flowGenerator, PerformanceEvaluator performanceEvaluator,
@@ -209,10 +209,12 @@ namespace DAB2026_2_BDS_Data_Synopsis
             }
 
             Console.WriteLine($"Results written to: {Path.GetFullPath(outputFilePath)}");
-            return new PerformanceEvaluationResults(
-                reservoirEvaluation,
-                countMinEvaluation,
-                learnedCountMinEvaluation);
+            return new Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult>
+            {
+                [PerformanceEvaluationAlgorithm.ReservoirSampling] = reservoirEvaluation,
+                [PerformanceEvaluationAlgorithm.CountMinSketch] = countMinEvaluation,
+                [PerformanceEvaluationAlgorithm.LearnedCountMinSketch] = learnedCountMinEvaluation
+            };
         }
 
         private static string GetDistributionName(FlowDistribution distribution)
