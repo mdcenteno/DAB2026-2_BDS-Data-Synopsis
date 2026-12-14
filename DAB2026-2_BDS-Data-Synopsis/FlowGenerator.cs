@@ -12,7 +12,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         Random random;
         int index;
         int maxValue;
-        int[]? randomPeakMeans;
+        double[]? randomPeakMeans;
         int randomPeakFlowSize;
         int randomPeakCount;
         int randomPeakSampleIndex;
@@ -51,11 +51,13 @@ namespace DAB2026_2_BDS_Data_Synopsis
             if (randomPeakMeans == null)
             {
                 Console.WriteLine("Peaks:");
-                randomPeakMeans = new int[peakCount];
+                randomPeakMeans = new double[peakCount];
                 for (int i = 0; i < peakCount; i++)
                 {
-                    randomPeakMeans[i] = random.Next(0, maxValue);
-                    Console.WriteLine($"Peak {i + 1}: {randomPeakMeans[i]}");
+                    randomPeakMeans[i] = peakCount == 1
+                        ? (maxValue - 1) / 2.0
+                        : i * (maxValue - 1.0) / (peakCount - 1);
+                    Console.WriteLine($"Peak {i + 1}: {randomPeakMeans[i]:F2}");
                 }
 
                 randomPeakFlowSize = flowSize;
@@ -67,7 +69,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             }
 
             index++;
-            int peakIndex = (int)Math.Min((long)randomPeakSampleIndex * peakCount / flowSize, peakCount - 1);
+            int peakIndex = randomPeakSampleIndex % peakCount;
             randomPeakSampleIndex++;
             return GenerateBellCurveValue(randomPeakMeans[peakIndex], standardDeviation);
         }
