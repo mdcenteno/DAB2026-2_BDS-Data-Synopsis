@@ -13,10 +13,10 @@ namespace DAB2026_2_BDS_Data_Synopsis
             double[] standardDeviations = parameters.StandardDeviations;
 
             string executionTimestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+
             string globalOutputFolder = Path.Combine(@$"output\{executionTimestamp}_f{flowSize}_v{maxValue}");
             string globalOutputFilePath = Path.Combine(globalOutputFolder, $"results_f{flowSize}_v{maxValue}_{executionTimestamp}.md");
             string globalCsvOutputFilePath = Path.Combine(globalOutputFolder, $"results_f{flowSize}_v{maxValue}_{executionTimestamp}.csv");
-
             using GlobalSynopsisOutput globalOutput = new GlobalSynopsisOutput(
                 new GlobalSynopsisOutputData(
                     globalOutputFolder,
@@ -90,7 +90,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             globalOutput.Complete();
         }
 
-
         private static Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult> TestaFluxo(
             int flowSize,
             int maxValue,
@@ -154,22 +153,20 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
             globalOutput.WriteEvaluation(new GlobalEvaluationOutputData(
                 GetDistributionName(distribution),
-                flowSize,
-                maxValue,
-                peaks,
-                standardDeviation,
-                cmsDepth,
-                cmsWidth,
-                reservoirSampleSize,
-                candidateCapacity,
-                reservoirEvaluation,
-                countMinEvaluation,
-                learnedCountMinEvaluation));
+                flowSize, maxValue, peaks, standardDeviation, cmsDepth, cmsWidth,
+                reservoirSampleSize, candidateCapacity, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation));
 
-            return SaidaArquivoTeste(flowSize, maxValue, flowGenerator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, outputFilePath, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
+            SaidaArquivoTeste(flowSize, maxValue, flowGenerator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, outputFilePath, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
+
+            return new Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult>
+            {
+                [PerformanceEvaluationAlgorithm.ReservoirSampling] = reservoirEvaluation,
+                [PerformanceEvaluationAlgorithm.CountMinSketch] = countMinEvaluation,
+                [PerformanceEvaluationAlgorithm.LearnedCountMinSketch] = learnedCountMinEvaluation
+            };
         }
 
-        private static Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult> SaidaArquivoTeste(
+        private static void SaidaArquivoTeste(
             int flowSize, int maxValue, FlowGenerator flowGenerator, double standardDeviation, int cmsDepth, 
             int cmsWidth, int reservoirSampleSize, int candidateCapacity, int peaks, FlowDistribution distribution, 
             ReservoirSampling reservoirSampling, CountMinSketch countMinSketch, LearnedCountMinSketch learnedCountMinSketch, 
@@ -197,12 +194,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             new PerformanceEvaluationOutputGenerator().Generate(outputFilePath, outputData);
 
             Console.WriteLine($"Results written to: {Path.GetFullPath(outputFilePath)}");
-            return new Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult>
-            {
-                [PerformanceEvaluationAlgorithm.ReservoirSampling] = reservoirEvaluation,
-                [PerformanceEvaluationAlgorithm.CountMinSketch] = countMinEvaluation,
-                [PerformanceEvaluationAlgorithm.LearnedCountMinSketch] = learnedCountMinEvaluation
-            };
         }
 
         private static string GetDistributionName(FlowDistribution distribution)
