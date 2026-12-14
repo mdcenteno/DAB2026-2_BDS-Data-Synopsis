@@ -6,6 +6,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
     {
         private readonly TextFileOutput markdownOutput;
         private readonly StreamWriter csvOutput;
+        private readonly TextFileOutput textOutput;
         private readonly GlobalSynopsisOutputData data;
         private bool completed;
 
@@ -15,9 +16,14 @@ namespace DAB2026_2_BDS_Data_Synopsis
             this.data = data;
             markdownOutput = new TextFileOutput(data.MarkdownFilePath, append: false, addTimestamp: false);
             csvOutput = new StreamWriter(data.CsvFilePath, append: false);
+            textOutput = new TextFileOutput(data.TextFilePath, append: false, addTimestamp: false);
 
             WriteCsvHeader();
             markdownOutput.WriteLine("# Resumo global da execução");
+            textOutput.WriteLine("Resumo global da execução");
+            textOutput.WriteLine("");
+            textOutput.WriteLine($"Início: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            textOutput.WriteLine("");
             markdownOutput.WriteLine("");
             markdownOutput.WriteLine($"**Início:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             markdownOutput.WriteLine("");
@@ -31,6 +37,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
             WriteMarkdownEvaluation(evaluation);
             WriteCsvEvaluation(evaluation);
+            WriteTextEvaluation(evaluation);
         }
 
         public void Complete()
@@ -42,8 +49,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
             markdownOutput.WriteLine("");
             markdownOutput.WriteLine($"**Fim:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+            textOutput.WriteLine("");
+            textOutput.WriteLine($"Fim: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             Console.WriteLine($"Global Markdown results written to: {Path.GetFullPath(data.MarkdownFilePath)}");
             Console.WriteLine($"Global CSV results written to: {Path.GetFullPath(data.CsvFilePath)}");
+            Console.WriteLine($"Global text results written to: {Path.GetFullPath(data.TextFilePath)}");
             completed = true;
         }
 
@@ -55,8 +65,35 @@ namespace DAB2026_2_BDS_Data_Synopsis
             }
             finally
             {
-                markdownOutput.Dispose();
+                try
+                {
+                    textOutput.Dispose();
+                }
+                finally
+                {
+                    markdownOutput.Dispose();
+                }
             }
+        }
+
+        private void WriteTextEvaluation(GlobalEvaluationOutputData evaluation)
+        {
+            textOutput.WriteLine($"Parâmetros FLuxo: Tamanho: {evaluation.FlowSize}, Valor máximo: {evaluation.MaxValue}");
+            textOutput.Write($"Distribuição: {evaluation.DistributionName}");
+            textOutput.WriteLine(evaluation.DistributionName == "BellCurve" ? $" Picos: {evaluation.Peaks}  Desvio padrão: {evaluation.StandardDeviation:F2}" : "");
+            textOutput.WriteLine("Parâmetros Orçamento de Memória:");
+            textOutput.WriteLine($" - {evaluation.CmsDepth:D2} / {evaluation.CmsWidth:D4} / {evaluation.CandidateCapacity:D4} / {evaluation.ReservoirSampleSize:D8}, (CMS: Profundidade, Largura; LCMS: Capacidade de candidatos; RS: Tamanho)");
+            textOutput.WriteLine("Avaliações:");
+            textOutput.WriteLine("Algoritmo\tErro (%)\tTempo (ms)\tVazão (itens/s)");
+            WriteTextResult(evaluation.ReservoirSampling);
+            WriteTextResult(evaluation.CountMinSketch);
+            WriteTextResult(evaluation.LearnedCountMinSketch);
+            textOutput.WriteLine("");
+        }
+
+        private void WriteTextResult(PerformanceEvaluationResult result)
+        {
+            textOutput.WriteLine($"{result.AlgorithmName.Substring(0, 15)}\t{result.ErrorPercentage:F2}\t{result.ElapsedMilliseconds:F2}\t{result.ThroughputItemsPerSecond:F0}");
         }
 
         private void WriteMarkdownEvaluation(GlobalEvaluationOutputData evaluation)

@@ -36,6 +36,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
             writer.WriteLine(value);
         }
 
+        public void Write(string value)
+        {
+            writer.Write(value);
+        }
+
         public void PrintHistogramBar(SortedDictionary<int, int> histogram)
         {
             Printer.PrintHistogramBar(histogram, writer);
