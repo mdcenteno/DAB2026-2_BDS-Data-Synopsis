@@ -12,7 +12,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int[] peaks = parameters.Peaks;
             double[] standardDeviations = parameters.StandardDeviations;
 
-            using GlobalSynopsisOutput globalOutput = SetupGlobalSynopsisOutput(flowSize, maxValue);
+            using GlobalSynopsisOutput globalOutput = new GlobalSynopsisOutput(parameters);
 
             var distributions = Enum.GetValues<FlowDistribution>();
             foreach (var distribution in distributions)
@@ -79,23 +79,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             }
 
             globalOutput.Complete();
-        }
-
-        private static GlobalSynopsisOutput SetupGlobalSynopsisOutput(int flowSize, int maxValue)
-        {
-            string executionTimestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-
-            string globalOutputFolder = Path.Combine(@$"output\{executionTimestamp}_f{flowSize}_v{maxValue}");
-            string globalOutputFilePath = Path.Combine(globalOutputFolder, $"results_f{flowSize}_v{maxValue}_{executionTimestamp}.md");
-            string globalCsvOutputFilePath = Path.Combine(globalOutputFolder, $"results_f{flowSize}_v{maxValue}_{executionTimestamp}.csv");
-            string globalTextOutputFilePath = Path.Combine(globalOutputFolder, $"results_f{flowSize}_v{maxValue}_{executionTimestamp}.txt");
-            GlobalSynopsisOutput globalOutput = new GlobalSynopsisOutput(
-                            new GlobalSynopsisOutputData(
-                                globalOutputFolder,
-                                globalOutputFilePath,
-                                globalCsvOutputFilePath,
-                                globalTextOutputFilePath));
-            return globalOutput;
         }
 
         private static Dictionary<PerformanceEvaluationAlgorithm, PerformanceEvaluationResult> TestaFluxo(

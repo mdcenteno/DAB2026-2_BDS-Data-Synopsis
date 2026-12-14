@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace DAB2026_2_BDS_Data_Synopsis
 {
     internal sealed class FlowSynopsisParameters
@@ -12,5 +14,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
         // Bell Curve parameters
         public required int[] Peaks { get; init; }
         public required double[] StandardDeviations { get; init; }
+
+        public override string ToString()
+        {
+            string standardDeviations = string.Join(", ", StandardDeviations.Select(value => value.ToString(CultureInfo.InvariantCulture)));
+            return $"FlowSize={FlowSize}, MaxValue={MaxValue}, CmsDepths=[{string.Join(", ", CmsDepths)}], CmsWidths=[{string.Join(", ", CmsWidths)}], CandidateCapacities=[{string.Join(", ", CandidateCapacities)}], Peaks=[{string.Join(", ", Peaks)}], StandardDeviations=[{standardDeviations}]";
+        }
     }
 }

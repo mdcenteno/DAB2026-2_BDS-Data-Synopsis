@@ -7,20 +7,34 @@ namespace DAB2026_2_BDS_Data_Synopsis
         private readonly TextFileOutput markdownOutput;
         private readonly StreamWriter csvOutput;
         private readonly TextFileOutput textOutput;
-        private readonly GlobalSynopsisOutputData data;
+        private readonly FlowSynopsisParameters parameters;
         private bool completed;
 
-        public GlobalSynopsisOutput(GlobalSynopsisOutputData data)
+        public string OutputFolder { get; private set; }
+        private string markdownFilePath;
+        private string csvFilePath;
+        private string textFilePath;
+
+
+        public GlobalSynopsisOutput(FlowSynopsisParameters parameters)
         {
-            ArgumentNullException.ThrowIfNull(data);
-            this.data = data;
-            markdownOutput = new TextFileOutput(data.MarkdownFilePath, append: false, addTimestamp: false);
-            csvOutput = new StreamWriter(data.CsvFilePath, append: false);
-            textOutput = new TextFileOutput(data.TextFilePath, append: false, addTimestamp: false);
+            ArgumentNullException.ThrowIfNull(parameters);
+            this.parameters = parameters;
+
+            string executionTimestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            OutputFolder = Path.Combine(@$"output\{executionTimestamp}_{parameters}");
+            markdownFilePath = Path.Combine(OutputFolder, $"results_{parameters}_{executionTimestamp}.md");
+            csvFilePath = Path.Combine(OutputFolder, $"results_{parameters}_{executionTimestamp}.csv");
+            textFilePath = Path.Combine(OutputFolder, $"results_{parameters}_{executionTimestamp}.txt");
+
+            markdownOutput = new TextFileOutput(markdownFilePath, append: false, addTimestamp: false);
+            csvOutput = new StreamWriter(csvFilePath, append: false);
+            textOutput = new TextFileOutput(textFilePath, append: false, addTimestamp: false);
 
             WriteCsvHeader();
             markdownOutput.WriteLine("# Resumo global da execução");
             textOutput.WriteLine("Resumo global da execução");
+            textOutput.WriteLine(parameters.ToString());
             textOutput.WriteLine("");
             textOutput.WriteLine($"Início: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             textOutput.WriteLine("");
@@ -29,7 +43,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             markdownOutput.WriteLine("");
         }
 
-        public string OutputFolder => data.OutputFolder;
+        
 
         public void WriteEvaluation(GlobalEvaluationOutputData evaluation)
         {
@@ -51,9 +65,9 @@ namespace DAB2026_2_BDS_Data_Synopsis
             markdownOutput.WriteLine($"**Fim:** {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             textOutput.WriteLine("");
             textOutput.WriteLine($"Fim: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-            Console.WriteLine($"Global Markdown results written to: {Path.GetFullPath(data.MarkdownFilePath)}");
-            Console.WriteLine($"Global CSV results written to: {Path.GetFullPath(data.CsvFilePath)}");
-            Console.WriteLine($"Global text results written to: {Path.GetFullPath(data.TextFilePath)}");
+            Console.WriteLine($"Global Markdown results written to: {Path.GetFullPath(markdownFilePath)}");
+            Console.WriteLine($"Global CSV results written to: {Path.GetFullPath(csvFilePath)}");
+            Console.WriteLine($"Global text results written to: {Path.GetFullPath(textFilePath)}");
             completed = true;
         }
 
