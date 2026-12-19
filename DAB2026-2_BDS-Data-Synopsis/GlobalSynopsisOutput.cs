@@ -105,13 +105,13 @@ namespace DAB2026_2_BDS_Data_Synopsis
             markdownOutput.WriteLine($"Tamanho do fluxo: {parameters.FlowSize}; valor máximo: {parameters.MaxValue}.");
             markdownOutput.WriteLine("Nos gráficos, cada combinação aparece para Reservoir Sampling (RS), Count-Min Sketch (CMS) e Learned Count-Min Sketch (LCMS).");
             markdownOutput.WriteLine("");
-            markdownOutput.WriteLine("| ID | Distribuição | Picos | Desvio padrão | Profundidade CMS | Largura CMS | Candidatos LCMS | Amostra RS |");
-            markdownOutput.WriteLine("|---|---|---:|---:|---:|---:|---:|---:|");
+            markdownOutput.WriteLine("| ID | Distribuição | Picos | Desvio padrão | Profundidade CMS | Largura CMS | Candidatos LCMS | Ajuste LCMS | Amostra RS |");
+            markdownOutput.WriteLine("|---|---|---:|---:|---:|---:|---:|---:|---:|");
 
             for (int i = 0; i < evaluations.Count; i++)
             {
                 GlobalEvaluationOutputData evaluation = evaluations[i];
-                markdownOutput.WriteLine($"| C{i + 1} | {evaluation.DistributionName} | {evaluation.Peaks} | {evaluation.StandardDeviation.ToString("F2", CultureInfo.InvariantCulture)} | {evaluation.CmsDepth} | {evaluation.CmsWidth} | {evaluation.CandidateCapacity} | {evaluation.ReservoirSampleSize} |");
+                markdownOutput.WriteLine($"| C{i + 1} | {evaluation.DistributionName} | {evaluation.Peaks} | {evaluation.StandardDeviation.ToString("F2", CultureInfo.InvariantCulture)} | {evaluation.CmsDepth} | {evaluation.CmsWidth} | {evaluation.CandidateCapacity} | {evaluation.AdjustLcms} | {evaluation.ReservoirSampleSize} |");
             }
 
             markdownOutput.WriteLine("");
@@ -164,7 +164,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             textOutput.Write($"Distribuição: {evaluation.DistributionName}");
             textOutput.WriteLine(evaluation.DistributionName == "BellCurve" ? $" Picos: {evaluation.Peaks}  Desvio padrão: {evaluation.StandardDeviation:F2}" : "");
             textOutput.WriteLine("Parâmetros Orçamento de Memória:");
-            textOutput.WriteLine($" - {evaluation.CmsDepth:D2} / {evaluation.CmsWidth:D4} / {evaluation.CandidateCapacity:D4} / {evaluation.ReservoirSampleSize:D8}, (CMS: Profundidade, Largura; LCMS: Capacidade de candidatos; RS: Tamanho)");
+            textOutput.WriteLine($" - {evaluation.CmsDepth:D2} / {evaluation.CmsWidth:D4} / {evaluation.CandidateCapacity:D4} / {evaluation.AdjustLcms:D2} / {evaluation.ReservoirSampleSize:D8}, (CMS: Profundidade, Largura; LCMS: Capacidade de candidatos, Ajuste; RS: Tamanho)");
             textOutput.WriteLine("Avaliações:");
             textOutput.WriteLine("Algoritmo\tErro (%)\tTempo (ms)\tVazão (itens/s)");
             WriteTextResult(evaluation.ReservoirSampling);
@@ -184,9 +184,9 @@ namespace DAB2026_2_BDS_Data_Synopsis
             markdownOutput.WriteLine("");
             markdownOutput.WriteLine("### Parâmetros");
             markdownOutput.WriteLine("");
-            markdownOutput.WriteLine("| Tamanho do fluxo | Valor máximo | Picos | Desvio padrão | Profundidade CMS | Largura CMS | Tamanho da amostra | Capacidade de candidatos |");
-            markdownOutput.WriteLine("|---:|---:|---:|---:|---:|---:|---:|---:|");
-            markdownOutput.WriteLine($"| {evaluation.FlowSize} | {evaluation.MaxValue} | {evaluation.Peaks} | {evaluation.StandardDeviation:F2} | {evaluation.CmsDepth} | {evaluation.CmsWidth} | {evaluation.ReservoirSampleSize} | {evaluation.CandidateCapacity} |");
+            markdownOutput.WriteLine("| Tamanho do fluxo | Valor máximo | Picos | Desvio padrão | Profundidade CMS | Largura CMS | Tamanho da amostra | Capacidade de candidatos | Ajuste LCMS |");
+            markdownOutput.WriteLine("|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
+            markdownOutput.WriteLine($"| {evaluation.FlowSize} | {evaluation.MaxValue} | {evaluation.Peaks} | {evaluation.StandardDeviation:F2} | {evaluation.CmsDepth} | {evaluation.CmsWidth} | {evaluation.ReservoirSampleSize} | {evaluation.CandidateCapacity} | {evaluation.AdjustLcms} |");
             markdownOutput.WriteLine("");
             markdownOutput.WriteLine("### Avaliação");
             markdownOutput.WriteLine("");
@@ -205,7 +205,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
         private void WriteCsvHeader()
         {
-            csvOutput.WriteLine("Distribution,FlowSize,MaxValue,Peaks,StandardDeviation,CmsDepth,CmsWidth,ReservoirSampleSize,CandidateCapacity,ReservoirSamplingElapsedMs,ReservoirSamplingThroughputItemsPerSecond,ReservoirSamplingErrorPercentage,CountMinSketchElapsedMs,CountMinSketchThroughputItemsPerSecond,CountMinSketchErrorPercentage,LearnedCountMinSketchElapsedMs,LearnedCountMinSketchThroughputItemsPerSecond,LearnedCountMinSketchErrorPercentage");
+            csvOutput.WriteLine("Distribution,FlowSize,MaxValue,Peaks,StandardDeviation,CmsDepth,CmsWidth,ReservoirSampleSize,CandidateCapacity,AdjustLcms,ReservoirSamplingElapsedMs,ReservoirSamplingThroughputItemsPerSecond,ReservoirSamplingErrorPercentage,CountMinSketchElapsedMs,CountMinSketchThroughputItemsPerSecond,CountMinSketchErrorPercentage,LearnedCountMinSketchElapsedMs,LearnedCountMinSketchThroughputItemsPerSecond,LearnedCountMinSketchErrorPercentage");
         }
 
         private void WriteCsvEvaluation(GlobalEvaluationOutputData evaluation)
@@ -221,6 +221,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                 evaluation.CmsWidth.ToString(CultureInfo.InvariantCulture),
                 evaluation.ReservoirSampleSize.ToString(CultureInfo.InvariantCulture),
                 evaluation.CandidateCapacity.ToString(CultureInfo.InvariantCulture),
+                evaluation.AdjustLcms.ToString(CultureInfo.InvariantCulture),
                 evaluation.ReservoirSampling.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture),
                 evaluation.ReservoirSampling.ThroughputItemsPerSecond.ToString(CultureInfo.InvariantCulture),
                 evaluation.ReservoirSampling.ErrorPercentage.ToString(CultureInfo.InvariantCulture),

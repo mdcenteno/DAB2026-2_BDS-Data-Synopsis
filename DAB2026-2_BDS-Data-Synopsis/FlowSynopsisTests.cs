@@ -34,7 +34,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
 
                     results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, 0,
-                        cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, 0,
+                        cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, adjustLcms, 0,
                         distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput.OutputFolder, globalOutput);
 
                     if (results[PerformanceEvaluationAlgorithm.CountMinSketch].ErrorPercentage == 0)
@@ -65,7 +65,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
                                         PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
 
                                         results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation,
-                                            cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peak,
+                                            cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, adjustLcms, peak,
                                             distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput.OutputFolder, globalOutput);
 
                                         if (results[PerformanceEvaluationAlgorithm.CountMinSketch].ErrorPercentage == 0)
@@ -92,6 +92,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int cmsWidth,
             int reservoirSampleSize,
             int candidateCapacity,
+            int adjustLcms,
             int peaks,
             FlowDistribution distribution,
             ReservoirSampling reservoirSampling, CountMinSketch countMinSketch, LearnedCountMinSketch learnedCountMinSketch,
@@ -105,6 +106,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             Console.WriteLine("CMS Width: " + cmsWidth);
             Console.WriteLine("Reservoir Sample Size: " + reservoirSampleSize);
             Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
+            Console.WriteLine("Adjust LCMS: " + adjustLcms);
 
             string outputFilePath = Path.Combine($@"{outputFolder}\histogram", $"histogram_{GetDistributionName(distribution)}_P_{peaks}_SD_{(int)standardDeviation}_W_{cmsWidth}_D_{cmsDepth}_C_{candidateCapacity}_{DateTime.Now:yyyyMMdd_HHmmss}");
             PerformanceEvaluationResult reservoirEvaluation;
@@ -147,7 +149,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             globalOutput.WriteEvaluation(new GlobalEvaluationOutputData(
                 GetDistributionName(distribution),
                 flowSize, maxValue, peaks, standardDeviation, cmsDepth, cmsWidth,
-                reservoirSampleSize, candidateCapacity, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation));
+                reservoirSampleSize, candidateCapacity, adjustLcms, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation));
 
             SaidaArquivoTeste(flowSize, maxValue, flowGenerator, standardDeviation, cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, peaks, distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, outputFilePath, reservoirEvaluation, countMinEvaluation, learnedCountMinEvaluation);
 

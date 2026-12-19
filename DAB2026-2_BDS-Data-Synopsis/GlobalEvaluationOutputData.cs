@@ -10,6 +10,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
         int CmsWidth,
         int ReservoirSampleSize,
         int CandidateCapacity,
+        int AdjustLcms,
         PerformanceEvaluationResult ReservoirSampling,
         PerformanceEvaluationResult CountMinSketch,
         PerformanceEvaluationResult LearnedCountMinSketch);
