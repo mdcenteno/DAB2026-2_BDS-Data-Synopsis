@@ -8,7 +8,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int maxValue = parameters.MaxValue;
             int[] cmsDepths = parameters.CmsDepths;
             int[] cmsWidths = parameters.CmsWidths;
-            int[] candidateCapacities = parameters.CandidateCapacities;
             int[] peaks = parameters.Peaks;
             int adjustLcms = parameters.AdjustLcms;
             double[] standardDeviations = parameters.StandardDeviations;
@@ -25,11 +24,11 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     int cmsWidth = cmsWidths[cmsWidths.Length - 1];
                     int cmsDepth = cmsDepths[cmsDepths.Length - 1];
                     int reservoirSampleSize = cmsWidth * cmsDepth;
-                    int candidateCapacity = candidateCapacities[candidateCapacities.Length - 1];
+                    int candidateCapacity = adjustLcms * cmsWidth;
 
                     ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
                     CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
-                    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity, adjustLcms);
+                    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, adjustLcms);
                     FlowGenerator flowGenerator = new FlowGenerator(maxValue);
                     PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
 
@@ -54,24 +53,22 @@ namespace DAB2026_2_BDS_Data_Synopsis
                                 {
                                     int reservoirSampleSize = cmsWidth * cmsDepth;
 
-                                    foreach (int candidateCapacity in candidateCapacities)
+                                    int candidateCapacity = adjustLcms * cmsWidth;
+                                    Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
+
+                                    ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
+                                    CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
+                                    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, adjustLcms);
+                                    FlowGenerator flowGenerator = new FlowGenerator(maxValue);
+                                    PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
+
+                                    results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation,
+                                        cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, adjustLcms, peak,
+                                        distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput.OutputFolder, globalOutput);
+
+                                    if (results[PerformanceEvaluationAlgorithm.CountMinSketch].ErrorPercentage == 0)
                                     {
-                                        Console.WriteLine("LCMS Candidate Capacity: " + candidateCapacity);
-
-                                        ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
-                                        CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
-                                        LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity, adjustLcms);
-                                        FlowGenerator flowGenerator = new FlowGenerator(maxValue);
-                                        PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
-
-                                        results = TestaFluxo(flowSize, maxValue, flowGenerator, performanceEvaluator, standardDeviation,
-                                            cmsDepth, cmsWidth, reservoirSampleSize, candidateCapacity, adjustLcms, peak,
-                                            distribution, reservoirSampling, countMinSketch, learnedCountMinSketch, globalOutput.OutputFolder, globalOutput);
-
-                                        if (results[PerformanceEvaluationAlgorithm.CountMinSketch].ErrorPercentage == 0)
-                                        {
-                                            break;
-                                        }
+                                        break;
                                     }
                                 }
                             }

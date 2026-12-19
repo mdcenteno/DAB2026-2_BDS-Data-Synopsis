@@ -12,7 +12,6 @@ namespace DAB2026_2_BDS_Data_Synopsis
                     MaxValue = (int)Math.Pow(2, 14),
                     CmsDepths = [(int)Math.Pow(2, 2)],
                     CmsWidths = [(int)Math.Pow(2, 8)],
-                    CandidateCapacities = [(int)Math.Pow(2, 8)],
                     AdjustLcms = 2,
                     Peaks = [i],
                     StandardDeviations = [30]
