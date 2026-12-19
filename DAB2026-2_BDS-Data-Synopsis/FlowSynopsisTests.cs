@@ -2,7 +2,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
 {
     internal static class FlowSynopsisTests
     {
-        public static void TesteArvore(FlowSynopsisParameters parameters)
+        public static void ArvoreTestes(FlowSynopsisParameters parameters)
         {
             int flowSize = parameters.FlowSize;
             int maxValue = parameters.MaxValue;
@@ -10,6 +10,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
             int[] cmsWidths = parameters.CmsWidths;
             int[] candidateCapacities = parameters.CandidateCapacities;
             int[] peaks = parameters.Peaks;
+            int adjustLcms = parameters.AdjustLcms;
             double[] standardDeviations = parameters.StandardDeviations;
 
             using GlobalSynopsisOutput globalOutput = new GlobalSynopsisOutput(parameters);
@@ -28,7 +29,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
                     ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
                     CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
-                    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                    LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity, adjustLcms);
                     FlowGenerator flowGenerator = new FlowGenerator(maxValue);
                     PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
 
@@ -59,7 +60,7 @@ namespace DAB2026_2_BDS_Data_Synopsis
 
                                         ReservoirSampling reservoirSampling = new ReservoirSampling(reservoirSampleSize);
                                         CountMinSketch countMinSketch = new CountMinSketch(cmsDepth, cmsWidth);
-                                        LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity);
+                                        LearnedCountMinSketch learnedCountMinSketch = new LearnedCountMinSketch(cmsDepth, cmsWidth, candidateCapacity, adjustLcms);
                                         FlowGenerator flowGenerator = new FlowGenerator(maxValue);
                                         PerformanceEvaluator performanceEvaluator = new PerformanceEvaluator();
 

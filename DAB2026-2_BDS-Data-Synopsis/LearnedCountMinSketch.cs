@@ -20,15 +20,15 @@ namespace DAB2026_2_BDS_Data_Synopsis
         /// <param name="depth">Quantidade de linhas do Count-Min Sketch.</param>
         /// <param name="width">Quantidade de contadores em cada linha do Count-Min Sketch.</param>
         /// <param name="candidateCapacity">Quantidade máxima de itens acompanhados pelo modelo aprendido.</param>
-        public LearnedCountMinSketch(int depth, int width, int candidateCapacity)
+        public LearnedCountMinSketch(int depth, int width, int candidateCapacity, int AdjustLcms)
         {
             if (candidateCapacity <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(candidateCapacity), "A capacidade do modelo deve ser maior que zero.");
             }
 
-            countMinSketch = new CountMinSketch(depth, width);
-            learnedCounters = new Dictionary<int, int>(candidateCapacity);
+            countMinSketch = new CountMinSketch(depth - AdjustLcms, width);
+            learnedCounters = new Dictionary<int, int>(candidateCapacity * AdjustLcms);
             observedItems = new HashSet<int>();
             this.candidateCapacity = candidateCapacity;
         }
